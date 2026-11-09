@@ -1,0 +1,28 @@
+# Troubleshooting
+
+Start with the diagnostics: tray → **Diagnostics…** on the PC, or ⋯ → **Diagnostics** on the phone. Logs are in `%LOCALAPPDATA%\TreeckoRemote\logs\agent-YYYYMMDD.log`, and security events in `audit.jsonl` in the same folder.
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| Phone: "Cannot reach the PC" | Tailscale is off on the phone or PC; the agent is not running; Serve is not configured. Run `tailscale serve status` and check that `https://<pc>.ts.net/api/health` opens in the phone browser |
+| Phone: "not in a secure context" | You opened `http://100.x…` or a LAN IP. Use the `https://…ts.net` address (or localhost when developing) |
+| `setup-tailscale-serve.ps1` fails | Turn on **HTTPS Certificates** and **MagicDNS** in the Tailscale admin console |
+| Pairing button greyed out | The agent is unreachable, remote access is off (tray checkbox), or the device name is empty |
+| No pairing dialog on the PC | The agent was started with `--headless`. Start it with the tray. The dialog may also be behind a full-screen app; check the taskbar |
+| "Another device is in control" | Disconnect the other phone (tray → Disconnect session), or set `AllowTakeover` |
+| Stuck on "Starting video…", then "Switching to the secure WebSocket relay" | WebRTC UDP could not connect. Check: Windows Firewall allows `TreeckoRemote.Agent` on Private networks; Tailscale ACLs allow UDP to the PC (`tag:desktop:*`); VPN/"Private DNS" apps on the phone are not blocking Tailscale. Set `Streaming.WebRtcInterfaces = tailscale`. The relay still works meanwhile |
+| "The relay is turned off on the PC" | `Streaming.AllowWebSocketRelay = false` and WebRTC failed. Turn the relay on or configure TURN ([setup-tailscale.md](setup-tailscale.md)) |
+| Black screen with "PC is locked or showing a secure screen" | Lock screen, UAC prompt, or Ctrl+Alt+Del screen. Windows blocks capture and input there. Unlock at the PC; the stream resumes by itself |
+| Video green, garbled, or frozen after a resolution change | Restart video (⋯ → Restart video). Report the encoder shown in the stats; set `Streaming.PreferHardwareEncoder = false` to use the software encoder |
+| Low fps when nothing moves | Normal. With a static screen the agent sends about one frame per second |
+| Laggy over mobile data | Use **Auto** or **Data saver**. Stats show RTT and loss. Relay mode (TCP) suffers more from loss than WebRTC |
+| Clicks land in the wrong place | The display layout changed during the session. Reselect the monitor. If it persists, send `--probe` output and the screenshot |
+| Typing does nothing in one app | That app runs as administrator. Windows UIPI blocks input from a non-elevated process. Run the app non-elevated |
+| Modifier key stuck | ⋯ → **Release stuck keys**. The agent also releases on every disconnect |
+| Keyboard types wrong symbols | Shortcuts that use punctuation assume the US layout (OEM keys). Normal typing uses Unicode and is layout-independent |
+| AI: "AI control is turned off" | Settings → AI → enable it. Manual control never needs AI |
+| AI: "No API key is stored for …" | Settings → AI → paste the key → Store |
+| AI action blocked by safety policy | Expected for apps off the allowlist or restricted windows. Edit `AllowedApplications` in tray Settings to add apps |
+| AI plan waits for approval | `AutoExecute` is off, the policy flagged a step, or screen text looked like prompt injection. Approve on the phone or in the tray dialog |
+| Port 47800 in use | Change `Port` in tray Settings (restart), then rerun `setup-tailscale-serve.ps1 -Port <n>` |
+| Firewall prompt for `TreeckoRemote.Tests` | Comes from the WebRTC loopback tests. Cancel is fine |

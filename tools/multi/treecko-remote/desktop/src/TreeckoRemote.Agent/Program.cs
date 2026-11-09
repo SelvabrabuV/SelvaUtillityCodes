@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Logging;
+using TreeckoRemote.Agent.Server;
+using TreeckoRemote.Agent.Services;
+using TreeckoRemote.Agent.Tray;
+using TreeckoRemote.Windows.Display;
+using TreeckoRemote.Windows.Input;
+using TreeckoRemote.Windows.Native;
+using TreeckoRemote.Windows.Security;
+using TreeckoRemote.Windows.Video;
+
+namespace TreeckoRemote.Agent;
+
+public static class Program
+{
+    private const string Usage = """
+        Treecko Remote agent
+
+          TreeckoRemote.Agent.exe [options]
+
+          --headless          Run without the tray UI (Ctrl+C to stop). Pairing still needs the tray,
+                              so pair once with the tray before using headless mode.
+          --port <n>          Override the port from settings.json.
+          --data-dir <path>   Use another data folder (default %LOCALAPPDATA%\TreeckoRemote).
+          --web-root <path>   Folder with the built mobile app (default: wwwroot next to the exe).
+          --probe             Print monitors and encoder support, then exit.
+          --help              Show this text.
+        """;
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        if (args.Contains("--help") || args.Contains("-h")) { Console.WriteLine(Usage); return 0; }
+        DpiAwareness.EnsurePerMonitorV2();
+
+        string? Arg(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+        bool headless = args.Contains("--headless");
+        var paths = new AgentPaths(Arg("--data-dir"));
+
+        if (args.Contains("--probe"))
+        {
+            foreach (var m in new MonitorService().GetMonitors()) Console.WriteLine($"{m.Id}  {m.Name}  origin ({m.Left},{m.Top})");
+            var (h264, impl, vp8) = EncoderFactory.Probe(Console.WriteLine);
+            Console.WriteLine($"H.264: {(h264 ? impl : "not available")}");
+            Console.WriteLine($"VP8:   {(vp8 ? "libvpx (software)" : "not available")}");
+            Console.WriteLine($"Interactive desktop: {DesktopState.IsInteractiveDesktopAvailable()}");
+            return 0;
+        }
+
+        using var mutex = new Mutex(true, @"Local\TreeckoRemote.Agent." + Environment.UserName, out bool first);
+        if (!first)
+        {
+            if (!headless) MessageBox.Show("Treecko Remote is already running. Look for its icon in the notification area.", "Treecko Remote");
+            return 1;
+        }
+
+        using var fileLogs = new FileLoggerProvider(paths.Logs);
+        var monitors = new MonitorService();
+        var injector = new SendInputInjector(monitors);
+        using var host = AgentHost.Create(paths, monitors, injector,
+            (m, i, log) => { var a = new WindowsDesktopAutomation(m, i, log); return (a, a); },
+            new DpapiSecretStore(paths.Secrets), fileLogs: fileLogs);
+        var log = host.LoggerFactory.CreateLogger("Agent");
+        var automation = (WindowsDesktopAutomation)host.Executor;
+        host.SetAiMonitor = id => automation.DefaultMonitorId = id;
+
+        var probe = EncoderFactory.Probe(msg => log.LogWarning("{Message}", msg));
+        host.Encoders = new EncoderCapabilities(probe.H264, probe.H264Implementation, probe.Vp8);
+        log.LogInformation("Encoders: H.264 {H264} ({Impl}), VP8 {Vp8}", probe.H264, probe.H264Implementation, probe.Vp8);
+
+        var settings = host.Settings.Current;
+        int port = int.TryParse(Arg("--port"), out var p) ? p : settings.Port;
+        string url = $"http://{settings.BindAddress}:{port}";
+        string webRoot = Arg("--web-root") ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        var options = new AgentServerOptions { Urls = url, WebRoot = webRoot };
+
+        WebApplication app;
+        try
+        {
+            app = AgentServer.Build(host, options);
+            app.StartAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            log.LogCritical(ex, "Could not start the server on {Url}", url);
+            var msg = $"Could not start the server on {url}:\n{ex.Message}\n\nIs another program using port {port}? Change the port in settings.json.";
+            if (headless) Console.Error.WriteLine(msg); else MessageBox.Show(msg, "Treecko Remote", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 2;
+        }
+        log.LogInformation("Treecko Remote agent listening on {Url}; web root {WebRoot}", url, Directory.Exists(webRoot) ? webRoot : "(none)");
+
+#if DEBUG
+        // Development only, compiled out of Release builds: lets automated end-to-end tests pair
+        // without a person clicking Approve in the tray. Never use it on a PC reachable by others.
+        if (args.Contains("--dev-auto-approve-pairing"))
+        {
+            log.LogWarning("DEV MODE: pairing requests are approved automatically.");
+            Console.WriteLine("WARNING: --dev-auto-approve-pairing is on. Any client that reaches this agent can pair.");
+            host.Pairing.RequestCreated += r => Task.Run(() => host.Pairing.Approve(r.Id));
+        }
+#endif
+
+        // Session watchdog: heartbeats and token expiry.
+        using var watchdog = new System.Threading.Timer(_ => host.Sessions.CheckTimeouts(), null, 2000, 2000);
+
+        try
+        {
+            if (headless)
+            {
+                Console.WriteLine($"Treecko Remote agent listening on {url} (Ctrl+C to stop).");
+                if (!Directory.Exists(webRoot)) Console.WriteLine("Note: no mobile app files found at " + webRoot);
+                using var stop = new ManualResetEventSlim();
+                Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Set(); };
+                stop.Wait();
+            }
+            else
+            {
+                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new TrayApplication(host, url));
+            }
+        }
+        finally
+        {
+            host.Sessions.EndAll("The agent is shutting down.");
+            app.StopAsync().GetAwaiter().GetResult();
+            app.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+        return 0;
+    }
+}

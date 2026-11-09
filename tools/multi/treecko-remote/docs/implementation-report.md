@@ -1,0 +1,72 @@
+# Implementation report
+
+State as of 2026-11-10, branch `feature/treecko-remote`.
+
+## What was built
+
+| Stage | Built |
+| --- | --- |
+| A – MVP | Windows agent (ASP.NET Core + WinForms tray). Pairing approved on the PC. ECDSA device keys with challenge-response sign-in. Short-lived tokens. Single-controller sessions with heartbeats. Desktop Duplication capture (GDI fallback) with the cursor. SendInput mouse/keyboard (Unicode text, shortcuts, held-key release). React PWA with pairing, viewer, keyboard bar, and touch control. Tailscale Serve script and guide |
+| B – Version 2 | WebRTC streaming (SIPSorcery: agent offers H.264 + VP8 and an input data channel). Hardware H.264 through Media Foundation, with software H.264 and libvpx VP8 fallbacks. Quality tiers 480p/720p/1080p/Auto with adaptive bitrate from client stats. Frame dropping and key frames on demand (RTCP PLI and client request). Full gesture set (tap, double tap, long press, drag, two-finger scroll, pinch, pan, touchpad mode). Multi-monitor selection with negative origins and mixed DPI. Reconnection with backoff, half-open detection, network-change handling, and controlled WebRTC re-negotiation. WebSocket + WebCodecs relay fallback. Stats overlay and diagnostics |
+| C – Version 5 | Execution engine with all nine states, ordered steps, step and overall timeouts, bounded idempotent-only retries, recovery replanning, cancellation, and SQLite history. A restart never replays. Strict action schema with 21 action types. Safety policy (allowlists, restricted windows, confirmation rules). Prompt-injection detection with fenced untrusted screen data. Screenshot consent. Providers: offline rules, Claude (official Anthropic C# SDK, `claude-opus-5-5`), OpenAI, Gemini, Treecko. UI Automation for element find/invoke and typing verification. AI panel with approve/reject/stop and a history page. Treecko adapter: HMAC-signed REST, idempotent submit, status, cancel, SSE progress, sanitized results, plus an example client |
+
+## What was tested, and how
+
+All the results below come from runs on the development PC: Windows 11, AMD Radeon integrated GPU plus NVIDIA GTX 1650 Ti, two monitors, one at origin (-1920, -103). Run `desktop/scripts/test.ps1 -E2E` to repeat them.
+
+| Area | Result |
+| --- | --- |
+| .NET suite | **175 / 175 pass**: unit, server integration, WebRTC loopback, and Windows hardware tests |
+| Mobile suite | **45 / 45 pass** (Vitest), plus `tsc` typecheck clean and a production build |
+| Real capture | Desktop Duplication captured the real desktop, and GDI too. Capturers released and re-created 5 times |
+| Real encoders | AMD hardware H.264 MFT and the Microsoft software H.264 MFT: IDR with SPS/PPS, forced key frames. VP8 via libvpx |
+| Pipeline speed | Capture → 720p NV12 → hardware encode: about 26 ms per frame (Debug), about 8 ms encode in the agent |
+| Real WebRTC | Agent peer ↔ independent SIPSorcery peer over loopback UDP: ICE, DTLS-SRTP, data-channel input, and ≥ 10 reassembled frames each for **H.264 and VP8** |
+| Real browser e2e | The published agent logic plus headless **Chrome** at Android phone size: pairing, live 1280×720 H.264 WebRTC video of this desktop with **Chrome's mDNS-hidden candidates** (connected as `prflx → host`), a 480p picture verified to have real content, the landscape layout, the WebSocket relay decoding 1280×720 with WebCodecs, the AI and keyboard panels |
+| Release package | `publish.ps1` builds a self-contained Release build; `--probe` lists both monitors and finds the AMD hardware H.264 encoder |
+| Treecko example | The example client signed and submitted against a live agent and streamed progress to `AWAITING_CONFIRMATION`. A wrong secret was rejected |
+
+Bugs found by these runs and fixed:
+
+- The Treecko signature was checked after model binding had consumed the body.
+- A session-ended notification was lost in a race.
+- The WebSocket close handshake was not completed.
+- Execution states were serialized in the wrong case.
+- A green picture at 852-pixel width on the AMD hardware encoder. Widths are now aligned to 16.
+- The quality was downgraded on an idle link because the app-limited bandwidth estimate was trusted.
+- The toolbar overlapped the keyboard.
+
+## What still needs testing on real devices
+
+These were **not** run. There was no Android phone, no Tailscale install, and no AI provider key in this environment.
+
+1. **Android over mobile data (Stage A acceptance).** Follow [setup-tailscale.md](setup-tailscale.md). With the phone on 4G/5G (Wi-Fi off), pair, connect, open Start → type "notepad" → Enter, type text, and use Alt+Tab, scroll, drag a window edge, maximize and minimize, and browse File Explorer.
+2. **Smoothness and gestures on a phone (Stage B acceptance).**
+   - Check fps and RTT in the stats overlay on Auto and on each tier.
+   - Pinch zoom and pan while zoomed, then tap a small control and check accuracy.
+   - Switch monitors.
+   - Turn Wi-Fi off and on during a session; it should reconnect in a few seconds with no stuck keys.
+   - Lock the PC (Win+L from the phone); a "desktop unavailable" banner should appear, and the stream should resume after unlocking at the PC.
+3. **Tailscale ICE path.** Confirm that the stats show `WebRTC … → host` (direct over the tailnet) and not the relay. If it falls back to the relay, try `WebRtcInterfaces = tailscale` and check the firewall prompt was allowed on Private networks.
+4. **AI on the real desktop (Stage C acceptance).**
+   - Settings → AI → enable it, provider "Offline rules", and leave auto-run off.
+   - ✦ → "Open Notepad and write Hello from Treecko" → Approve. Notepad should open with the text. The step should show "verified" when UI Automation can read Notepad's text.
+   - Then try Claude, OpenAI, or Gemini with your key, plus "Take a screenshot and explain what is visible" with screenshot consent on.
+5. **NVIDIA encoder.** This laptop picked the AMD encoder first. A desktop PC with only an NVIDIA or Intel GPU should be checked with `--probe` and a session.
+6. **Real input injection.** Automated tests use a recording injector so they never click your desktop. The real `SendInput` path is exercised only by the manual checks above.
+7. **Treecko end to end.** Point your Treecko instance at the adapter using [treecko-integration.md](treecko-integration.md).
+
+## Known limitations
+
+- **Windows security boundaries:** no lock screen, UAC, Ctrl+Alt+Del, or elevated windows (UIPI). The agent runs non-elevated by design.
+- **Capture API:** Desktop Duplication with GDI fallback is used. Windows Graphics Capture is not. Duplication suits per-monitor streaming, has no capture border, and gives the pointer shape. WGC would add capture of single windows, which this app does not need.
+- **One monitor at a time.** Rotated monitors are handled in code but not tested on hardware.
+- **No in-place ICE restart:** recovery re-negotiates with a new offer on the same authenticated session.
+- **Cursor:** it is composited into the video, so it moves with video latency. There is no separate low-latency cursor layer.
+- **Punctuation shortcuts:** shortcuts that use punctuation assume the US layout. Text typing is Unicode and works with any layout.
+- **AI providers:** the OpenAI and Gemini default model names are placeholders; set your model in Settings. The provider HTTP adapters were tested only with fakes.
+- **Verification:** UI Automation lists at most 60 elements with a 3 s timeout, so complex apps may show only part of their UI to the planner. Raw clicks cannot be verified and are reported as unverified.
+- **History privacy:** AI history (including the text typed by AI steps) is kept in the local SQLite database. It is not sent anywhere.
+- **Packaging:** the executable is unsigned and there is no MSI. The self-contained folder is about 230 MB.
+- **Multiple PCs:** each PC is used through its own address and PWA install. Calling another PC from one page needs that agent's `AllowedOrigins`.
+- **Debug-only test hook:** Debug builds have `--dev-auto-approve-pairing` for automated tests. Release builds do not.

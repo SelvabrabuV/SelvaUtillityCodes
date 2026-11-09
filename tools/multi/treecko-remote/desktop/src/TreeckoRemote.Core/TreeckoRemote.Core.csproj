@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platform-neutral logic: contracts, security, sessions, coordinate mapping,
+       adaptive quality, AI execution engine, Treecko adapter. No Win32 calls here,
+       so everything in this project can be unit tested without a desktop. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TreeckoRemote.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Anthropic" Version="13.6.0" />
+  </ItemGroup>
+</Project>

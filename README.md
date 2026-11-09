@@ -9,6 +9,7 @@ Agents (Grok, Claude, Codex) follow [AGENTS.md](AGENTS.md).
 | Tool | Platform | Tech | Status | Folder |
 | --- | --- | --- | --- | --- |
 | Read Folders to Excel | desktop | VBScript, Excel | usable | [tools/desktop/read-folders-to-excel](tools/desktop/read-folders-to-excel) |
+| Treecko Remote | multi | C#, .NET 10, WebRTC, React, TypeScript, PWA | building | [tools/multi/treecko-remote](tools/multi/treecko-remote) |
 
 ## Layout
 

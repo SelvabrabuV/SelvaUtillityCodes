@@ -1,0 +1,26 @@
+id: treecko-remote
+name: Treecko Remote
+platform: multi
+technologies:
+  - csharp
+  - dotnet
+  - aspnet-core
+  - windows-forms
+  - webrtc
+  - media-foundation
+  - react
+  - typescript
+  - vite
+  - pwa
+status: building
+summary: >
+  Self-hosted remote desktop: view and control a Windows PC from an Android phone over
+  Tailscale with WebRTC, touch gestures, and optional AI-driven desktop actions.
+entry: desktop/src/TreeckoRemote.Agent/Program.cs
+run: powershell -File desktop/scripts/run-dev.ps1
+requires:
+  - Windows 10 or 11 with a signed-in desktop session
+  - .NET SDK 10 to build
+  - Node.js 22 or later to build the mobile app
+  - Tailscale on the PC and the phone for access over mobile data
+  - Chrome for Android (or another browser with WebRTC and WebCodecs)

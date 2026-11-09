@@ -33,3 +33,7 @@ venv/
 
 # Local tool output
 FolderStructure.xlsx
+
+# Treecko Remote build output
+tools/multi/treecko-remote/desktop/artifacts/
+TestResults/

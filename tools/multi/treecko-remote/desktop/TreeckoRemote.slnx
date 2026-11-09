@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TreeckoRemote.Core/TreeckoRemote.Core.csproj" />
+    <Project Path="src/TreeckoRemote.Windows/TreeckoRemote.Windows.csproj" />
+    <Project Path="src/TreeckoRemote.Agent/TreeckoRemote.Agent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TreeckoRemote.Tests/TreeckoRemote.Tests.csproj" />
+  </Folder>
+</Solution>
