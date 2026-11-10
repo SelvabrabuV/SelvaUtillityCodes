@@ -27,6 +27,17 @@ public sealed class StreamingSettings
     public List<IceServerSetting> IceServers { get; set; } = [];
 }
 
+public sealed class LocalNetworkSettings
+{
+    [Description("Let phones on the same Wi-Fi connect directly over HTTPS, using the agent's own certificate that the app pins. Only local-network addresses are served.")]
+    public bool Enabled { get; set; } = true;
+
+    [Description("HTTPS port for phones on the same Wi-Fi. Restart to apply.")]
+    public int Port { get; set; } = TreeckoRemote.Core.Security.LocalNetwork.DefaultPort;
+
+    public override string ToString() => Enabled ? $"on, port {Port}" : "off";
+}
+
 public sealed class IceServerSetting
 {
     public string Url { get; set; } = "";
@@ -39,11 +50,14 @@ public sealed class IceServerSetting
 /// <summary>Agent configuration, stored as JSON in the data folder. No secrets.</summary>
 public sealed class AgentSettings
 {
-    [Category("Network"), Description("Local port. Tailscale Serve proxies HTTPS to http://127.0.0.1:<port>. Restart to apply.")]
+    [Category("Network"), Description("Local HTTP port on 127.0.0.1. Tailscale Serve proxies HTTPS to it. Restart to apply.")]
     public int Port { get; set; } = 47800;
 
-    [Category("Network"), Description("Kestrel bind address. Keep 127.0.0.1 and use Tailscale Serve for remote access. Restart to apply.")]
+    [Category("Network"), Description("Bind address of the local HTTP port. Keep 127.0.0.1: phones use the Same Wi-Fi HTTPS port or Tailscale Serve. Restart to apply.")]
     public string BindAddress { get; set; } = "127.0.0.1";
+
+    [Category("Network"), DisplayName("Same Wi-Fi"), TypeConverter(typeof(ExpandableObjectConverter))]
+    public LocalNetworkSettings LocalNetwork { get; set; } = new();
 
     [Category("Network"), Description("Extra browser origins allowed to call the API (CORS). Normally empty.")]
     public List<string> AllowedOrigins { get; set; } = [];

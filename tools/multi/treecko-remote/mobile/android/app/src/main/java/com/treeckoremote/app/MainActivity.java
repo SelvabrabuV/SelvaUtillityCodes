@@ -6,10 +6,13 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
@@ -40,19 +43,36 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
 
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+
+import java.security.MessageDigest;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Android shell for the Treecko Remote phone app.
+ * Android app for Treecko Remote.
  *
- * The phone UI is the same web app the Windows agent serves (pairing, viewer, keyboard, AI).
- * This activity asks once for the PC's Tailscale address, then shows that page full screen in a
- * WebView. Device keys stay in the WebView's IndexedDB as non-extractable WebCrypto keys, exactly
- * as in the browser. Navigation is locked to the PC's origin; other links open in the browser.
+ * The phone UI is the same web app the Windows agent serves (pairing, viewer, keyboard, AI);
+ * this activity shows it full screen in a WebView.
+ *
+ * Same Wi-Fi: the agent serves HTTPS with its own self-signed certificate. The app pins that
+ * certificate's SHA-256 fingerprint, either from the QR code shown on the PC or after the person
+ * confirms that the security code matches the one on the PC. Any other certificate is refused.
+ * Tailscale addresses (https://…ts.net) have normal certificates and need no pin.
+ *
+ * Device keys stay in the WebView's IndexedDB as non-extractable WebCrypto keys, exactly as in a
+ * browser. Navigation is locked to the PC's origin; other links open in the browser.
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "treecko-remote";
     private static final String KEY_URL = "pcUrl";
+    private static final String PIN_PREFIX = "pin:";
+    /** Port the agent uses for same-Wi-Fi HTTPS (LocalNetwork.DefaultPort on the PC). */
+    static final int LAN_PORT = 47801;
     private static final int BG = 0xFF0F1115;
     private static final int FG = 0xFFE6E8EE;
     private static final int MUTED = 0xFF9AA0AA;
@@ -63,6 +83,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private View overlay;
     private String origin;
+    private AlertDialog trustDialog;
+    private final List<SslErrorHandler> pendingTrust = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,9 +103,16 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
+        if (handleConnectLink(getIntent())) return;
         String saved = prefs().getString(KEY_URL, null);
         if (saved != null) openPc(saved);
         else showSetup(null);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleConnectLink(intent);
     }
 
     // ---- Layout: draw edge to edge and pad for the status bar, navigation bar, cutout, and keyboard.
@@ -102,7 +131,6 @@ public class MainActivity extends Activity {
     // ---- First run and "Change PC".
 
     private void showSetup(String error) {
-        hideOverlay();
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
         scroll.setFillViewport(true);
@@ -112,13 +140,23 @@ public class MainActivity extends Activity {
 
         box.addView(text("Treecko Remote", 26, FG, true));
         box.addView(space(8));
-        box.addView(text("Enter your PC's Tailscale address. Find it in the tray icon's Diagnostics "
-                + "window on the PC, or run \"tailscale serve status\" there.", 15, MUTED, false));
-        box.addView(space(20));
+        box.addView(text("Connect the phone to the same Wi-Fi as your PC. On the PC, double-click the "
+                + "Treecko Remote icon next to the clock to show the QR code.", 15, MUTED, false));
+        box.addView(space(16));
 
+        TextView err = text(error == null ? "" : error, 14, ERROR, false);
+        err.setVisibility(error == null ? View.GONE : View.VISIBLE);
+
+        Button scan = button("Scan QR code", true);
+        scan.setOnClickListener(v -> scanQr(err));
+        box.addView(scan, matchWidth());
+        box.addView(err);
+
+        box.addView(space(24));
+        box.addView(text("Or type the address shown on the PC", 14, MUTED, false));
         EditText input = new EditText(this);
         input.setSingleLine(true);
-        input.setHint("https://my-pc.tail1234.ts.net");
+        input.setHint("192.168.1.5:" + LAN_PORT);
         input.setHintTextColor(0xFF5C626C);
         input.setTextColor(FG);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -126,17 +164,14 @@ public class MainActivity extends Activity {
         String saved = prefs().getString(KEY_URL, null);
         if (saved != null) input.setText(saved);
         box.addView(input, matchWidth());
+        box.addView(space(8));
 
-        TextView err = text(error == null ? "" : error, 14, ERROR, false);
-        err.setVisibility(error == null ? View.GONE : View.VISIBLE);
-        box.addView(err);
-        box.addView(space(16));
-
-        Button connect = button("Connect", true);
+        Button connect = button("Connect", false);
         Runnable go = () -> {
             String url = normalize(input.getText().toString());
             if (url == null) {
-                err.setText("Use the https:// address of your PC, for example https://my-pc.tail1234.ts.net");
+                err.setText("Type the address from the PC, for example 192.168.1.5:" + LAN_PORT
+                        + " or https://my-pc.tail1234.ts.net");
                 err.setVisibility(View.VISIBLE);
                 return;
             }
@@ -162,13 +197,53 @@ public class MainActivity extends Activity {
         }
 
         box.addView(space(24));
-        box.addView(text("You need the Tailscale app on this phone, signed in to the same tailnet as "
-                + "the PC, and the Treecko Remote agent running on the PC.", 13, MUTED, false));
+        box.addView(text("Away from home? Use your PC's Tailscale address (https://…ts.net) instead.", 13, MUTED, false));
 
         showOverlay(scroll);
     }
 
-    /** Accepts "my-pc.tail1234.ts.net" or a full URL; returns "https://host[:port]/" or null. */
+    private void scanQr(TextView err) {
+        GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                .build();
+        GmsBarcodeScanning.getClient(this, options).startScan()
+                .addOnSuccessListener(code -> {
+                    String raw = code.getRawValue();
+                    if (raw == null || !handleConnectLink(Uri.parse(raw))) {
+                        err.setText("That is not a Treecko Remote code. Scan the code in the PC's "
+                                + "\"Connect a phone (same Wi-Fi)\" window.");
+                        err.setVisibility(View.VISIBLE);
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    err.setText("The QR scanner is not available on this phone. Type the address instead.");
+                    err.setVisibility(View.VISIBLE);
+                });
+    }
+
+    private boolean handleConnectLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return false;
+        boolean ok = handleConnectLink(intent.getData());
+        if (!ok) showSetup("That link is not a valid Treecko Remote code.");
+        return true;
+    }
+
+    /** treecko://connect?url=https://192.168.1.5:47801&fp=<64 hex>&name=<PC name>, from the PC's QR code. */
+    private boolean handleConnectLink(Uri link) {
+        if (!"treecko".equalsIgnoreCase(link.getScheme()) || !"connect".equalsIgnoreCase(link.getHost())) return false;
+        String url = normalize(link.getQueryParameter("url"));
+        String fp = link.getQueryParameter("fp");
+        if (url == null || fp == null || !fp.matches("[0-9a-f]{64}")) return false;
+        // The QR code came from the PC's own screen, so its fingerprint replaces any earlier pin.
+        prefs().edit().putString(KEY_URL, url).putString(PIN_PREFIX + originOf(Uri.parse(url)), fp).apply();
+        openPc(url);
+        return true;
+    }
+
+    /**
+     * Accepts "192.168.1.5", "192.168.1.5:47801", "my-pc.tail1234.ts.net", or a full URL and returns
+     * "https://host[:port]/", or null. An IP address without a port gets the same-Wi-Fi port.
+     */
     static String normalize(String raw) {
         String s = raw == null ? "" : raw.trim();
         if (s.isEmpty()) return null;
@@ -181,17 +256,15 @@ public class MainActivity extends Activity {
         // The web app needs a secure context (WebCrypto keys): HTTPS, or localhost for development.
         if (!scheme.equals("https") && !(scheme.equals("http") && local)) return null;
         int port = u.getPort();
+        if (port <= 0 && scheme.equals("https") && host.matches("\\d{1,3}(\\.\\d{1,3}){3}")) port = LAN_PORT;
         return scheme + "://" + host + (port > 0 ? ":" + port : "") + "/";
     }
 
     // ---- The remote-control page.
 
-    /** The web app is built for ES2022 and uses WebCodecs, which need Chromium 94 or newer. */
-    static final int MIN_WEBVIEW_MAJOR = 94;
-
     /** Major version of the installed Android System WebView, or -1 if unknown. */
     private static int webViewMajor() {
-        android.content.pm.PackageInfo p = WebView.getCurrentWebViewPackage();
+        PackageInfo p = WebView.getCurrentWebViewPackage();
         if (p == null || p.versionName == null) return -1;
         try {
             return Integer.parseInt(p.versionName.split("\\.")[0]);
@@ -200,16 +273,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** The web app is built for ES2022 and uses WebCodecs, which need Chromium 94 or newer. */
     private boolean showUpdateWebViewIfNeeded() {
         int major = webViewMajor();
-        if (major < 0 || major >= MIN_WEBVIEW_MAJOR) return false;
+        int min = BuildConfig.MIN_WEBVIEW_MAJOR;
+        if (major < 0 || major >= min) return false;
         LinearLayout box = column();
         box.setGravity(Gravity.CENTER);
         box.setBackgroundColor(BG);
         box.addView(text("Update Android System WebView", 22, FG, true));
         box.addView(space(8));
         box.addView(text("This phone's WebView is version " + major + ". Treecko Remote needs version "
-                + MIN_WEBVIEW_MAJOR + " or newer. Update \"Android System WebView\" and Chrome in the "
+                + min + " or newer. Update \"Android System WebView\" and Chrome in the "
                 + "Play Store, then open the app again.", 15, MUTED, false));
         box.addView(space(20));
         Button store = button("Open Play Store", true);
@@ -231,8 +306,7 @@ public class MainActivity extends Activity {
     private void openPc(String url) {
         if (showUpdateWebViewIfNeeded()) return;
         hideOverlay();
-        Uri u = Uri.parse(url);
-        origin = u.getScheme() + "://" + u.getAuthority();
+        origin = originOf(Uri.parse(url));
         if (web == null) {
             web = new WebView(this);
             web.setBackgroundColor(BG);
@@ -260,8 +334,33 @@ public class MainActivity extends Activity {
         web.loadUrl(url);
     }
 
+    static String originOf(Uri u) {
+        return (u.getScheme() + "://" + u.getAuthority()).toLowerCase(Locale.ROOT);
+    }
+
     private boolean sameOrigin(Uri u) {
-        return origin != null && origin.equalsIgnoreCase(u.getScheme() + "://" + u.getAuthority());
+        return origin != null && origin.equals(originOf(u));
+    }
+
+    /** Lowercase hex SHA-256 of the certificate (same as the fingerprint the PC shows). */
+    static String fingerprint(SslCertificate cert) {
+        if (cert == null) return null;
+        try {
+            X509Certificate x = cert.getX509Certificate();
+            if (x == null) return null;
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(x.getEncoded());
+            StringBuilder sb = new StringBuilder(64);
+            for (byte b : d) sb.append(String.format(Locale.ROOT, "%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** "3F2A-91C0-7D4E-B815": the first 64 bits, as the PC shows it. */
+    static String securityCode(String fp) {
+        String h = fp.toUpperCase(Locale.ROOT);
+        return h.substring(0, 4) + "-" + h.substring(4, 8) + "-" + h.substring(8, 12) + "-" + h.substring(12, 16);
     }
 
     private final class Client extends WebViewClient {
@@ -293,8 +392,24 @@ public class MainActivity extends Activity {
         @SuppressLint("WebViewClientOnReceivedSslError")
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-            handler.cancel(); // never accept a bad certificate
-            showError("The PC's HTTPS certificate is not valid. Use the https://…ts.net address from Tailscale Serve.");
+            // Only the PC's own pinned certificate is accepted; everything else is refused.
+            Uri u = Uri.parse(error.getUrl());
+            String o = originOf(u);
+            String fp = fingerprint(error.getCertificate());
+            String pin = prefs().getString(PIN_PREFIX + o, null);
+            if (fp != null && fp.equals(pin)) {
+                handler.proceed();
+            } else if (pin != null) {
+                handler.cancel();
+                showError("The PC's security certificate has changed, so the app did not connect. "
+                        + "If you reinstalled Treecko Remote on the PC, scan its QR code again. "
+                        + "Otherwise someone may be intercepting the connection.");
+            } else if (fp != null && o.equals(origin)) {
+                askToTrust(fp, handler);
+            } else {
+                handler.cancel();
+                if (o.equals(origin)) showError("The PC's HTTPS certificate is not valid.");
+            }
         }
 
         @Override
@@ -310,6 +425,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** First connection to a typed address: compare the security code with the PC before trusting it. */
+    private void askToTrust(String fp, SslErrorHandler handler) {
+        pendingTrust.add(handler);
+        if (trustDialog != null && trustDialog.isShowing()) return;
+        String pinOrigin = origin;
+        trustDialog = new AlertDialog.Builder(this)
+                .setTitle("Is this your PC?")
+                .setMessage("Check that this security code matches the one in the PC's "
+                        + "\"Connect a phone (same Wi-Fi)\" window:\n\n" + securityCode(fp)
+                        + "\n\nOnly continue if they are the same.")
+                .setCancelable(false)
+                .setPositiveButton("Codes match", (d, w) -> {
+                    prefs().edit().putString(PIN_PREFIX + pinOrigin, fp).apply();
+                    for (SslErrorHandler h : pendingTrust) h.proceed();
+                    pendingTrust.clear();
+                })
+                .setNegativeButton("Cancel", (d, w) -> {
+                    for (SslErrorHandler h : pendingTrust) h.cancel();
+                    pendingTrust.clear();
+                    showSetup("Not connected. Scan the QR code on the PC to connect safely.");
+                })
+                .show();
+    }
+
     private void showError(String message) {
         LinearLayout box = column();
         box.setGravity(Gravity.CENTER);
@@ -318,8 +457,8 @@ public class MainActivity extends Activity {
         box.addView(space(8));
         box.addView(text(message, 15, MUTED, false));
         box.addView(space(8));
-        box.addView(text("Check that Tailscale is on, on this phone and on the PC, and that the agent is running "
-                + "(start.bat on the PC).", 14, MUTED, false));
+        box.addView(text("Check that the phone is on the same Wi-Fi as the PC (or that Tailscale is on), "
+                + "and that Treecko Remote is running on the PC (start.bat).", 14, MUTED, false));
         box.addView(space(20));
         Button retry = button("Retry", true);
         retry.setOnClickListener(v -> {
@@ -375,6 +514,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (trustDialog != null) trustDialog.dismiss();
         if (web != null) {
             root.removeView(web);
             web.destroy();
@@ -428,7 +568,7 @@ public class MainActivity extends Activity {
         b.setText(label);
         b.setAllCaps(false);
         b.setTextColor(primary ? Color.BLACK : FG);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary ? ACCENT : 0xFF272B33));
+        b.setBackgroundTintList(ColorStateList.valueOf(primary ? ACCENT : 0xFF272B33));
         return b;
     }
 

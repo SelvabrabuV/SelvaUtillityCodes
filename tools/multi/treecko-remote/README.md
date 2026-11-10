@@ -21,17 +21,25 @@ The quickest way, from this folder:
 | `stop.bat` | Stops the agent cleanly: ends the session, releases held keys, then exits |
 | `build-apk.bat` | Builds the Android app into `mobile/android/dist/TreeckoRemote.apk` |
 
+### Same Wi-Fi (no account needed)
+
+1. Run `start.bat`.
+2. Double-click the tray icon to open **Connect a phone (same Wi-Fi)**.
+3. Install the APK on the phone, tap **Scan QR code**, and approve the pairing on the PC.
+
+The agent serves HTTPS on port 47801 with its own certificate, and the app pins that certificate. The step-by-step guide is in [docs/setup-same-wifi.md](docs/setup-same-wifi.md). To connect from outside your home, use Tailscale: [docs/setup-tailscale.md](docs/setup-tailscale.md).
+
 ### Android app (APK)
 
-The phone app is also packaged as an APK. It is a small native app that shows the same phone UI the agent serves, so the agent and the app always stay in step.
+The phone app is packaged as an APK. It is a small native app that shows the same phone UI the agent serves, so the agent and the app always stay in step.
 
 1. Install Android Studio once (it brings the JDK and Android SDK), then run `build-apk.bat`.
 2. Get the APK onto the phone in one of these ways:
-   - Run `start.bat rebuild`. The agent then serves the APK; open `https://<pc>.<tailnet>.ts.net/TreeckoRemote.apk` in the phone's browser.
+   - Run `start.bat rebuild`. The agent then serves the APK at `https://<PC address>/TreeckoRemote.apk`. On the same Wi-Fi, Chrome warns about the PC's own certificate; proceed for this download.
    - USB: `adb install -r mobile/android/dist/TreeckoRemote.apk`.
    - Copy the file to the phone and open it.
 3. Allow "Install unknown apps" for the browser or file manager when Android asks.
-4. Open **Treecko Remote**, enter the PC's `https://…ts.net` address, and pair.
+4. Open **Treecko Remote**, scan the QR code on the PC (or type its address), and pair.
 
 The APK is signed with a key kept in `%LOCALAPPDATA%\TreeckoRemote\android-signing`. Keep that folder: Android only installs updates signed with the same key. The app needs Android 10 or newer and an up-to-date Android System WebView (version 94 or newer); it tells you if the WebView is too old.
 

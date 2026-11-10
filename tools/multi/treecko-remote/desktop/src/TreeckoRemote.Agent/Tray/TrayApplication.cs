@@ -42,6 +42,7 @@ public sealed class TrayApplication : ApplicationContext
         menu.Items.Add(_status);
         menu.Items.Add(_device);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Connect a phone (same Wi-Fi)…", null, (_, _) => Show(() => new LanConnectForm(_host)));
         menu.Items.Add(_enabled);
         menu.Items.Add(_disconnect);
         menu.Items.Add(new ToolStripSeparator());
@@ -57,7 +58,7 @@ public sealed class TrayApplication : ApplicationContext
         _disconnect.Click += (_, _) => _host.Sessions.EndAll("Disconnected from the PC.");
 
         _icon = new NotifyIcon { ContextMenuStrip = menu, Visible = true, Text = "Treecko Remote" };
-        _icon.DoubleClick += (_, _) => Show(() => new DiagnosticsForm(_host, _localUrl));
+        _icon.DoubleClick += (_, _) => Show(() => new LanConnectForm(_host));
 
         host.Pairing.RequestCreated += r => OnUi(() => ShowPairing(r));
         host.Sessions.SessionStarted += s => OnUi(() => SessionChanged(s, null));

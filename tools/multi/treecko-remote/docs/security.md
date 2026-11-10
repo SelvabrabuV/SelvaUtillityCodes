@@ -4,7 +4,17 @@ Treecko Remote gives someone full control of your desktop, so every layer assume
 
 ## Network
 
-- Kestrel listens on `127.0.0.1` only. Remote phones reach it through **Tailscale Serve**: HTTPS with a valid `*.ts.net` certificate, reachable only by devices in your tailnet. Do not use Tailscale **Funnel**, which publishes to the internet.
+- Plain HTTP listens on `127.0.0.1` only. Phones reach the agent in one of two ways:
+  - **Same Wi-Fi:** HTTPS on port 47801 with the agent's own certificate.
+  - **Tailscale Serve:** HTTPS with a valid `*.ts.net` certificate, reachable only by devices in your tailnet. Do not use Tailscale **Funnel**, which publishes to the internet.
+- **Same Wi-Fi certificate:** the agent creates a self-signed ECDSA P-256 certificate once and keeps it in the DPAPI secret store, so it survives restarts.
+- **Same Wi-Fi requests:** the HTTPS port serves only local-network source addresses (private IPv4, link-local, CGNAT, IPv6 ULA and link-local), and only while **Same Wi-Fi** is on. Requests that fail either check are aborted. The tray switch takes effect immediately.
+- **Same Wi-Fi pinning:** the Android app pins the certificate's SHA-256 fingerprint. It gets the fingerprint in one of two ways:
+  - **QR code:** from the code shown on the PC's own screen.
+  - **Typed address:** the person compares a 64-bit security code (the first 16 hex digits) shown on the phone with the one on the PC.
+
+  After that, any other certificate is refused, with a warning. Nobody who can only see the network can pair, because pairing still needs approval at the PC.
+- **Same Wi-Fi and Windows Firewall:** on networks marked **Public**, Windows Firewall blocks the port. The tray offers to mark the network Private and add a program rule for Private and Domain networks; both need administrator approval.
 - Tailscale Serve forwards from 127.0.0.1, so **loopback is never trusted**. No endpoint grants extra rights to local requests. Pairing approval happens only in the Windows tray UI.
 - Tailscale access is not authorization. A tailnet device still has to be paired and still has to sign each login. Use Tailscale ACLs to limit which tailnet devices can reach the PC at all; see [setup-tailscale.md](setup-tailscale.md).
 - The WebRTC media is DTLS-SRTP. The DTLS fingerprints travel in the SDP over the authenticated WebSocket, so the media is bound to the authenticated session.

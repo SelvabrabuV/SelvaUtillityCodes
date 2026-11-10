@@ -13,6 +13,9 @@ namespace TreeckoRemote.Agent.Services;
 
 public sealed record EncoderCapabilities(bool H264, string? H264Implementation, bool Vp8);
 
+/// <summary>The same-Wi-Fi HTTPS endpoint, when it is listening.</summary>
+public sealed record LanEndpoint(int Port, string Fingerprint);
+
 /// <summary>
 /// Everything the agent runs on, wired once. The HTTP server, the WebSocket session
 /// handler, and the tray all use the same instances. Tests build one with fakes.
@@ -37,6 +40,7 @@ public sealed class AgentHost : IDisposable
     public required ILoggerFactory LoggerFactory { get; init; }
     public FileLoggerProvider? FileLogs { get; init; }
     public EncoderCapabilities Encoders { get; set; } = new(false, null, false);
+    public LanEndpoint? Lan { get; set; }
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
     /// <summary>Live stats of the active stream, published by the session handler.</summary>

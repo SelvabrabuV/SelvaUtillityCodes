@@ -4,7 +4,7 @@ Start with the diagnostics: tray → **Diagnostics…** on the PC, or ⋯ → **
 
 | Symptom | Likely cause and fix |
 | --- | --- |
-| Phone: "Cannot reach the PC" | Tailscale is off on the phone or PC; the agent is not running; Serve is not configured. Run `tailscale serve status` and check that `https://<pc>.ts.net/api/health` opens in the phone browser |
+| Phone: "Cannot reach the PC" (Tailscale) | Tailscale is off on the phone or PC; the agent is not running; Serve is not configured. Run `tailscale serve status` and check that `https://<pc>.ts.net/api/health` opens in the phone browser |
 | Phone: "not in a secure context" | You opened `http://100.x…` or a LAN IP. Use the `https://…ts.net` address (or localhost when developing) |
 | `setup-tailscale-serve.ps1` fails | Turn on **HTTPS Certificates** and **MagicDNS** in the Tailscale admin console |
 | Pairing button greyed out | The agent is unreachable, remote access is off (tray checkbox), or the device name is empty |
@@ -25,6 +25,9 @@ Start with the diagnostics: tray → **Diagnostics…** on the PC, or ⋯ → **
 | AI action blocked by safety policy | Expected for apps off the allowlist or restricted windows. Edit `AllowedApplications` in tray Settings to add apps |
 | AI plan waits for approval | `AutoExecute` is off, the policy flagged a step, or screen text looked like prompt injection. Approve on the phone or in the tray dialog |
 | Port 47800 in use | Change `Port` in tray Settings (restart), then rerun `setup-tailscale-serve.ps1 -Port <n>` |
+| Same Wi-Fi: the app cannot connect | 1) The phone is on the same Wi-Fi, not mobile data or a guest network. 2) The connect window shows no Public-network warning; if it does, click **make it Private**. 3) Click **Allow Treecko Remote through Windows Firewall**. 4) The address still matches the window; it changes when the router gives the PC a new one |
+| Same Wi-Fi: "security certificate has changed" | The agent's data folder was reset, or a different PC now has that address. Scan the QR code on the PC again. If nothing changed on the PC, do not continue |
+| Same Wi-Fi: window says it could not start | Port 47801 is used by another program. Change **Same Wi-Fi → Port** in tray Settings and restart the agent |
 | Android app: "Update Android System WebView" | Update **Android System WebView** and **Chrome** in the Play Store. The app needs version 94 or newer |
 | Android app: "Cannot connect" | Same checks as "Cannot reach the PC". Use **Change PC** to fix a mistyped address |
 | APK will not install over an older one | It was signed with a different key (another PC or a deleted `%LOCALAPPDATA%\TreeckoRemote\android-signing`). Uninstall the old app, install, and pair again |

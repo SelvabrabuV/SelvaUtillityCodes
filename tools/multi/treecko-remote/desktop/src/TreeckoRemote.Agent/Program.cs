@@ -49,8 +49,14 @@ public static class Program
             return 0;
         }
 
-        string mutexName = @"Local\TreeckoRemote.Agent." + Environment.UserName;
-        string stopName = @"Local\TreeckoRemote.Agent.Stop." + Environment.UserName;
+        // One agent per Windows user and data folder. A custom --data-dir is a separate instance
+        // (development and tests), so it neither blocks nor is stopped by the normal one.
+        string instance = Environment.UserName;
+        if (Arg("--data-dir") is { } customDir)
+            instance += "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(customDir).ToUpperInvariant())))[..12];
+        string mutexName = @"Local\TreeckoRemote.Agent." + instance;
+        string stopName = @"Local\TreeckoRemote.Agent.Stop." + instance;
         if (args.Contains("--stop")) return RequestStop(mutexName, stopName);
 
         using var mutex = new Mutex(true, mutexName, out bool first);
@@ -83,13 +89,35 @@ public static class Program
         int port = int.TryParse(Arg("--port"), out var p) ? p : settings.Port;
         string url = $"http://{settings.BindAddress}:{port}";
         string webRoot = Arg("--web-root") ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
-        var options = new AgentServerOptions { Urls = url, WebRoot = webRoot };
+        var options = new AgentServerOptions { Urls = url, WebRoot = webRoot, LanPort = settings.LocalNetwork.Port };
 
-        WebApplication app;
+        // Same-Wi-Fi HTTPS endpoint. It always listens; the "Same Wi-Fi" setting decides at
+        // request time whether it serves, so the tray can switch it without a restart.
+        try { options.LanCertificate = LanCertificate.LoadOrCreate(host.Secrets, settings.DesktopName); }
+        catch (Exception ex) { log.LogError(ex, "Could not create the same-Wi-Fi certificate; that mode is off."); }
+
+        WebApplication? app = null;
         try
         {
-            app = AgentServer.Build(host, options);
-            app.StartAsync().GetAwaiter().GetResult();
+            try
+            {
+                app = AgentServer.Build(host, options);
+                app.StartAsync().GetAwaiter().GetResult();
+            }
+            catch (Exception ex) when (options.LanCertificate is not null)
+            {
+                // Usually the same-Wi-Fi port is taken. Keep the local endpoint working without it.
+                log.LogError(ex, "Could not listen on the same-Wi-Fi port {Port}; starting without it.", options.LanPort);
+                if (app is not null) app.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                options.LanCertificate = null;
+                app = AgentServer.Build(host, options);
+                app.StartAsync().GetAwaiter().GetResult();
+            }
+            if (options.LanCertificate is not null)
+            {
+                host.Lan = new LanEndpoint(options.LanPort, LanCertificate.FingerprintOf(options.LanCertificate));
+                log.LogInformation("Same-Wi-Fi HTTPS on port {Port}, certificate {Fingerprint}", options.LanPort, host.Lan.Fingerprint);
+            }
         }
         catch (Exception ex)
         {
@@ -146,8 +174,8 @@ public static class Program
         {
             stopWait?.Unregister(null);
             host.Sessions.EndAll("The agent is shutting down.");
-            app.StopAsync().GetAwaiter().GetResult();
-            app.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            app!.StopAsync().GetAwaiter().GetResult();
+            app!.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
         return 0;
     }

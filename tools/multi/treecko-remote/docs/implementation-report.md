@@ -26,6 +26,7 @@ All the results below come from runs on the development PC: Windows 11, AMD Rade
 | Release package | `publish.ps1` builds a self-contained Release build; `--probe` lists both monitors and finds the AMD hardware H.264 encoder |
 | Treecko example | The example client signed and submitted against a live agent and streamed progress to `AWAITING_CONFIRMATION`. A wrong secret was rejected |
 | Android APK | `build-apk.ps1` built a signed release APK (`com.treeckoremote.app` 0.1.0, minSdk 29, targetSdk 36), and `apksigner verify` passed. On an Android 11 emulator, it installed, the setup screen rendered, and it loaded the agent page through `adb reverse`. That emulator image has WebView 83, which cannot run the ES2022 bundle, so the app now shows the "update WebView" screen there (verified). Pairing and video inside the APK's WebView were **not** run, because no emulator image with a current WebView was installed |
+| Same-Wi-Fi mode | Tests on real Kestrel HTTPS (Windows TLS, ECDSA certificate): a pinned client gets the API and a `wss://` WebSocket, a wrong pin is refused, and switching the mode off refuses HTTPS while the local port keeps working. The certificate is reused across restarts and replaced if damaged. Address and security-code rules have unit tests. The published agent answered HTTPS on this PC's Wi-Fi address (192.168.29.102:47801). In the APK on an Android 11 emulator (WebView check turned off for the test), several paths worked. Typing the address showed the security code, which matched the PC. After **Codes match**, the page reported a secure context, a WebCrypto ECDSA key, `/api/health`, and an open `wss://` WebSocket. Reopening skipped the question. A QR link with the right fingerprint connected directly, and a wrong fingerprint was refused with the "certificate changed" warning. The PC window was rendered and checked, including the Public-network warning, which showed because this PC's Wi-Fi is marked Public. **Not run:** a real phone on Wi-Fi, the camera QR scan, and pairing plus video inside the APK |
 | Start/stop scripts | `start.bat rebuild` built the APK, published, and started the agent; `/TreeckoRemote.apk` was served as `application/vnd.android.package-archive`. `stop.bat` stopped the agent cleanly ("Stop requested by another process" in the log, no forced kill), both right after start and 6 s later, in 0.5–1.2 s. A second `stop.bat` reports "not running" |
 
 Bugs found by these runs and fixed:
@@ -57,8 +58,9 @@ These were **not** run. There was no Android phone, no Tailscale install, and no
    - Then try Claude, OpenAI, or Gemini with your key, plus "Take a screenshot and explain what is visible" with screenshot consent on.
 5. **NVIDIA encoder.** This laptop picked the AMD encoder first. A desktop PC with only an NVIDIA or Intel GPU should be checked with `--probe` and a session.
 6. **Real input injection.** Automated tests use a recording injector so they never click your desktop. The real `SendInput` path is exercised only by the manual checks above.
-7. **Android APK on a phone.** Install `TreeckoRemote.apk`, enter the `https://…ts.net` address, pair, and repeat checks 1–2 inside the app (keyboard insets, rotation without reload, back button).
-8. **Treecko end to end.** Point your Treecko instance at the adapter using [treecko-integration.md](treecko-integration.md).
+7. **Same Wi-Fi on a phone.** Follow [setup-same-wifi.md](setup-same-wifi.md): scan the QR code with the app, pair, and repeat checks 1–2 with the phone on the home Wi-Fi.
+8. **Android APK on a phone.** Install `TreeckoRemote.apk`, enter the `https://…ts.net` address, pair, and repeat checks 1–2 inside the app (keyboard insets, rotation without reload, back button).
+9. **Treecko end to end.** Point your Treecko instance at the adapter using [treecko-integration.md](treecko-integration.md).
 
 ## Known limitations
 

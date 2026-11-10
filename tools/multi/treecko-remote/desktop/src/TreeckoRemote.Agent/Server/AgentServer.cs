@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.StaticFiles;
+using System.Net;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
@@ -24,14 +26,20 @@ public sealed class AgentServerOptions
     public string? WebRoot { get; set; }
     /// <summary>Use the in-memory test server instead of Kestrel.</summary>
     public bool UseTestServer { get; set; }
+    /// <summary>Certificate for the same-Wi-Fi HTTPS endpoint. Null turns that endpoint off.</summary>
+    public X509Certificate2? LanCertificate { get; set; }
+    public int LanPort { get; set; } = LocalNetwork.DefaultPort;
+    /// <summary>Where the same-Wi-Fi endpoint listens. All interfaces normally; tests use loopback.</summary>
+    public IPAddress LanBindAddress { get; set; } = IPAddress.IPv6Any;
 }
 
 /// <summary>
 /// HTTP surface of the agent. Unauthenticated: health, pairing, challenge/token. Everything
 /// else needs a bearer session token (phone) or an HMAC signature (Treecko).
-/// The server binds to 127.0.0.1; remote phones reach it through Tailscale Serve (HTTPS).
-/// Requests forwarded by Tailscale Serve also come from 127.0.0.1, so loopback is never
-/// treated as trusted: pairing approval only happens in the Windows UI.
+/// Plain HTTP binds to 127.0.0.1 (Tailscale Serve forwards HTTPS to it). Phones on the same
+/// Wi-Fi use a second HTTPS endpoint with the agent's own pinned certificate; it serves only
+/// local-network addresses and only while that mode is on. Neither loopback nor the local
+/// network is treated as trusted: pairing approval only happens in the Windows UI.
 /// </summary>
 public static class AgentServer
 {
@@ -44,9 +52,17 @@ public static class AgentServer
         builder.Logging.ClearProviders();
         if (host.FileLogs is not null) builder.Logging.AddProvider(host.FileLogs);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        if (!options.UseTestServer) builder.WebHost.UseUrls(options.Urls);
+        bool lan = !options.UseTestServer && options.LanCertificate is not null;
+        if (!options.UseTestServer && !lan) builder.WebHost.UseUrls(options.Urls);
         builder.WebHost.ConfigureKestrel(k =>
         {
+            if (lan)
+            {
+                // Explicit endpoints (UseUrls would be ignored once Listen is used).
+                var local = new Uri(options.Urls);
+                k.Listen(IPAddress.Parse(local.Host), local.Port);
+                k.Listen(options.LanBindAddress, options.LanPort, l => l.UseHttps(options.LanCertificate!));
+            }
             k.AddServerHeader = false;
             k.Limits.MaxRequestBodySize = 256 * 1024;
         });
@@ -69,6 +85,21 @@ public static class AgentServer
         configure?.Invoke(builder);
 
         var app = builder.Build();
+        if (lan)
+        {
+            int lanPort = options.LanPort;
+            app.Use(async (ctx, next) =>
+            {
+                // Same-Wi-Fi endpoint: refuse when the mode is off or the caller is not on a local network.
+                if (ctx.Connection.LocalPort == lanPort
+                    && !LocalNetwork.Allows(host.Settings.Current.LocalNetwork.Enabled, ctx.Connection.RemoteIpAddress))
+                {
+                    ctx.Abort();
+                    return;
+                }
+                await next();
+            });
+        }
         app.Use(async (ctx, next) =>
         {
             var h = ctx.Response.Headers;
@@ -430,6 +461,7 @@ public static class AgentServer
             remoteAccessEnabled = host.Sessions.RemoteAccessEnabled,
             port = s.Port,
             tailscaleAddress = Streaming.WebRtcPeer.TailscaleAddress()?.ToString(),
+            sameWifi = new { enabled = s.LocalNetwork.Enabled, listening = host.Lan is not null, port = host.Lan?.Port, securityCode = host.Lan is null ? null : LocalNetwork.SecurityCode(host.Lan.Fingerprint), addresses = LanAddresses.Find().Select(a => a.Address.ToString()) },
             encoders = host.Encoders,
             monitors = host.Monitors.GetMonitors(),
             interactiveDesktop = Windows.Native.DesktopState.IsInteractiveDesktopAvailable(),
