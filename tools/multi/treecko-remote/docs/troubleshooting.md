@@ -26,6 +26,8 @@ Start with the diagnostics: tray → **Diagnostics…** on the PC, or ⋯ → **
 | AI plan waits for approval | `AutoExecute` is off, the policy flagged a step, or screen text looked like prompt injection. Approve on the phone or in the tray dialog |
 | Port 47800 in use | Change `Port` in tray Settings (restart), then rerun `setup-tailscale-serve.ps1 -Port <n>` |
 | Same Wi-Fi: the app cannot connect | 1) The phone is on the same Wi-Fi, not mobile data or a guest network. 2) The connect window shows no Public-network warning; if it does, click **make it Private**. 3) Click **Allow Treecko Remote through Windows Firewall**. 4) The address still matches the window; it changes when the router gives the PC a new one |
+| Video stops after the PC switches Wi-Fi name (2.4 ↔ 5 GHz) | It should come back within a few seconds. If not, Windows probably marked the new Wi-Fi name **Public**: open the connect window on the PC and click **make it Private** for that name |
+| Video blurry | Check the quality in the stats overlay. **Auto** starts at 720p and climbs to 1080p within seconds on a clean link; it drops only when loss persists. Choose **High** to stay at 1080p |
 | Same Wi-Fi: "security certificate has changed" | The agent's data folder was reset, or a different PC now has that address. Scan the QR code on the PC again. If nothing changed on the PC, do not continue |
 | Same Wi-Fi: window says it could not start | Port 47801 is used by another program. Change **Same Wi-Fi → Port** in tray Settings and restart the agent |
 | Android app: "Update Android System WebView" | Update **Android System WebView** and **Chrome** in the Play Store. The app needs version 94 or newer |

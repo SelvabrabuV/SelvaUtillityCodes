@@ -172,9 +172,22 @@ public static class Program
         }
         finally
         {
+            // Never hang on exit: a half-open phone connection (common right after a Wi-Fi switch)
+            // or a stuck capture must not keep the process alive. Input is released first.
+            var exitWatchdog = new Thread(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(10));
+                log.LogWarning("Shutdown took longer than 10 s; exiting now.");
+                Environment.Exit(0);
+            }) { IsBackground = true, Name = "exit watchdog" };
+            exitWatchdog.Start();
             stopWait?.Unregister(null);
             host.Sessions.EndAll("The agent is shutting down.");
-            app!.StopAsync().GetAwaiter().GetResult();
+            using (var stopTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+            {
+                try { app!.StopAsync(stopTimeout.Token).GetAwaiter().GetResult(); }
+                catch (OperationCanceledException) { log.LogWarning("Server stop timed out; closing open connections."); }
+            }
             app!.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
         return 0;

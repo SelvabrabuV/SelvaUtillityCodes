@@ -146,6 +146,7 @@ export type ServerMessage =
   | { type: 'offer'; sdp: string }
   | { type: 'ice'; candidate: string; sdpMid?: string; sdpMLineIndex?: number }
   | { type: 'stream-state'; state: string; transport?: string; codec?: string; reason?: string }
+  | { type: 'network-changed' }
   | { type: 'stream-info'; info: StreamInfo }
   | { type: 'server-stats'; stats: ServerStats }
   | { type: 'desktop-state'; available: boolean; message: string }

@@ -41,7 +41,11 @@ On the phone, choose **Pair this phone**. Approve the request on the PC; the 6-d
 
 ## Notes
 
-- **The PC's address can change** when the router restarts. If the app cannot connect, open the connect window again and scan the new QR code. To keep the address fixed, reserve it in your router's DHCP settings.
+- **Two Wi-Fi names on one router (2.4 GHz and 5 GHz) work as one network.** The phone and the PC can each be on either name and switch at any time.
+  - **How the app follows the PC:** it knows the PC by its certificate, not its IP address. If the address changes, the app checks the local network for that certificate (a few seconds) and continues. Pairing is kept because the app always opens the PC under the same internal name.
+  - **How video recovers:** when the PC's own Wi-Fi switches, the agent waits until it has an address again, then tells the phone to re-establish the video.
+  - **Windows Firewall:** Windows treats each Wi-Fi name as a separate network and may mark the new one **Public**. If the phone cannot connect after the PC switches, open the connect window and click **make it Private** for that name too. You only do this once per name.
+- **Different routers or subnets** (for example a separate guest network) are not the same network; the app cannot find the PC there.
 - **The certificate survives restarts.** The app only asks again if the agent's data folder (`%LOCALAPPDATA%\TreeckoRemote`) is deleted. In that case, scan the QR code again.
 - **Guest and public Wi-Fi** often block devices from talking to each other ("client isolation"). Same-Wi-Fi mode does not work there.
 - **Turning it off:** clear **Allow phones on this Wi-Fi network to connect** in the connect window. The HTTPS port then refuses every request.

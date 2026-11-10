@@ -34,6 +34,12 @@ const PING_MS = 3000;
 const DEAD_MS = 10000;
 const ICE_TIMEOUT_MS = 12000;
 const STATS_MS = 2000;
+/** Delays before each WebRTC retry; after the last one the stream falls back to the relay. */
+const WEBRTC_RETRY_MS = [1500, 3000, 5000];
+/** While on the relay, try to get back to WebRTC after these delays (then every 5 minutes). */
+const UPGRADE_MS = [20_000, 60_000, 180_000];
+/** Small jitter buffer: absorbs Wi-Fi timing wobble without noticeable lag. */
+const JITTER_BUFFER_MS = 60;
 
 /**
  * Owns the connection to one PC: signed WebSocket session, WebRTC media and input channel,
@@ -56,6 +62,10 @@ export class RemoteConnection {
   private lastMessageAt = 0;
   private stopped = true;
   private webrtcFailures = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private upgradeTimer: ReturnType<typeof setTimeout> | null = null;
+  private upgradeAttempt = 0;
+  private upgrading = false;
   private statsReader = new WebRtcStatsReader();
   private relayCodecs: string[] = [];
   private lastRelayFrames = 0;
@@ -233,8 +243,16 @@ export class RemoteConnection {
         }
         break;
       case 'stream-state':
-        if (m.transport === 'websocket' && m.state === 'connected') this.update({ state: 'connected', transport: 'websocket', message: 'Video relayed over the secure WebSocket.' });
+        if (m.transport === 'websocket' && m.state === 'connected') {
+          this.update({ state: 'connected', transport: 'websocket', message: 'Video relayed over the secure WebSocket.' });
+          this.scheduleUpgrade();
+        }
+        if (m.state === 'waiting-network') this.update({ state: 'negotiating', message: 'The PC is reconnecting to the network…' });
         if (m.state === 'failed') this.handleMediaFailure(m.reason ?? 'The video stream failed.');
+        break;
+      case 'network-changed':
+        // The PC's network changed (for example a Wi-Fi band switch) and it has an address again.
+        this.recoverMedia();
         break;
       case 'stream-info':
         this.update({ streamInfo: m.info, monitorId: m.info.monitorId });
@@ -291,8 +309,8 @@ export class RemoteConnection {
       // Ask the browser for minimum buffering: responsiveness over smoothness.
       const r = ev.receiver as RTCRtpReceiver & { jitterBufferTarget?: number; playoutDelayHint?: number };
       try {
-        r.jitterBufferTarget = 0;
-        r.playoutDelayHint = 0;
+        r.jitterBufferTarget = JITTER_BUFFER_MS;
+        r.playoutDelayHint = JITTER_BUFFER_MS / 1000;
       } catch {
         /* not supported */
       }
@@ -313,6 +331,10 @@ export class RemoteConnection {
         case 'connected':
           if (this.iceTimer) clearTimeout(this.iceTimer);
           this.webrtcFailures = 0;
+          this.upgrading = false;
+          this.upgradeAttempt = 0;
+          if (this.upgradeTimer) clearTimeout(this.upgradeTimer);
+          this.upgradeTimer = null;
           this.update({ state: 'connected', transport: 'webrtc', message: undefined });
           break;
         case 'failed':
@@ -343,20 +365,37 @@ export class RemoteConnection {
     }, ICE_TIMEOUT_MS);
   }
 
-  /** Retry WebRTC once, then fall back to the authenticated WebSocket relay if the agent allows it. */
+  /**
+   * Retry WebRTC a few times with short delays (a Wi-Fi switch takes several seconds), then fall
+   * back to the authenticated WebSocket relay if the agent allows it. A failed attempt to get back
+   * from the relay returns to the relay straight away.
+   */
   private handleMediaFailure(reason: string): void {
     if (this.stopped || this.ws?.readyState !== WebSocket.OPEN) return;
-    this.webrtcFailures++;
+    const wasRelay = this.snap.transport === 'websocket' && !this.upgrading;
     this.teardownMedia();
-    if (this.options.forceRelay || this.snap.transport === 'websocket') {
-      this.update({ state: 'error', message: reason });
+    if (this.options.forceRelay || wasRelay) {
+      // The relay itself failed: start over after a pause instead of giving up.
+      this.update({ state: 'negotiating', transport: 'none', message: reason + ' Reconnecting…' });
+      this.retryLater(3000);
       return;
     }
-    if (this.webrtcFailures <= 1) {
-      this.update({ state: 'negotiating', message: reason + ' Retrying…' });
-      this.startStream();
+    if (this.upgrading) {
+      this.upgrading = false;
+      this.fallBackToRelay(reason);
       return;
     }
+    this.webrtcFailures++;
+    if (this.webrtcFailures <= WEBRTC_RETRY_MS.length) {
+      const delay = WEBRTC_RETRY_MS[this.webrtcFailures - 1];
+      this.update({ state: 'negotiating', transport: 'none', message: `${reason} Retrying in ${Math.round(delay / 1000)} s…` });
+      this.retryLater(delay);
+      return;
+    }
+    this.fallBackToRelay(reason);
+  }
+
+  private fallBackToRelay(reason: string): void {
     if (this.snap.welcome?.relayAllowed && RelayDecoder.supported()) {
       this.update({ state: 'negotiating', message: reason + ' Switching to the secure WebSocket relay.' });
       this.setupRelay();
@@ -366,9 +405,51 @@ export class RemoteConnection {
     this.update({ state: 'error', message: reason + ' The relay is turned off on the PC; see the Tailscale/TURN setup guide.' });
   }
 
+  private retryLater(ms: number): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (!this.stopped && this.ws?.readyState === WebSocket.OPEN && !this.pc && !this.relay) this.startStream();
+    }, ms);
+  }
+
+  /** On the relay: try WebRTC again later; the relay is the slower, TCP-based path. */
+  private scheduleUpgrade(): void {
+    if (this.options.forceRelay || !('RTCPeerConnection' in window)) return;
+    if (this.upgradeTimer) clearTimeout(this.upgradeTimer);
+    const delay = UPGRADE_MS[this.upgradeAttempt] ?? 300_000;
+    this.upgradeAttempt++;
+    this.upgradeTimer = setTimeout(() => {
+      this.upgradeTimer = null;
+      if (this.snap.transport === 'websocket' && this.ws?.readyState === WebSocket.OPEN) this.tryWebRtcAgain();
+    }, delay);
+  }
+
+  private tryWebRtcAgain(): void {
+    this.upgrading = true;
+    this.webrtcFailures = 0;
+    this.teardownMedia();
+    this.update({ state: 'negotiating', transport: 'none', message: 'Trying the direct connection again…' });
+    this.send({ type: 'start-stream', transport: 'webrtc', monitorId: this.snap.monitorId, quality: this.options.quality, codecs: this.relayCodecs });
+  }
+
+  /** Either side's network changed: re-establish the media path unless WebRTC is still healthy. */
+  private recoverMedia(): void {
+    if (this.stopped || this.ws?.readyState !== WebSocket.OPEN) return;
+    if (this.pc && this.pc.connectionState === 'connected') return;
+    if (this.snap.transport === 'websocket') {
+      if (!this.options.forceRelay) this.tryWebRtcAgain();
+      return;
+    }
+    this.webrtcFailures = 0;
+    this.restartStream();
+  }
+
   private teardownMedia(): void {
     if (this.iceTimer) clearTimeout(this.iceTimer);
     this.iceTimer = null;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     try {
       this.dc?.close();
     } catch {
@@ -404,6 +485,10 @@ export class RemoteConnection {
   private clearTimers(): void {
     this.timers.forEach(clearInterval);
     this.timers = [];
+    if (this.upgradeTimer) clearTimeout(this.upgradeTimer);
+    this.upgradeTimer = null;
+    this.upgradeAttempt = 0;
+    this.upgrading = false;
   }
 
   private async refreshToken(): Promise<void> {
@@ -445,10 +530,8 @@ export class RemoteConnection {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
       void this.openSocket();
-    } else if (this.snap.transport === 'webrtc') {
-      setTimeout(() => {
-        if (this.pc && this.pc.connectionState !== 'connected') this.restartStream();
-      }, 1500);
+    } else {
+      setTimeout(() => this.recoverMedia(), 1500);
     }
   };
 

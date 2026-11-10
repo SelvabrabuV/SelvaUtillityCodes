@@ -41,6 +41,9 @@ public sealed class AgentHost : IDisposable
     public FileLoggerProvider? FileLogs { get; init; }
     public EncoderCapabilities Encoders { get; set; } = new(false, null, false);
     public LanEndpoint? Lan { get; set; }
+
+    /// <summary>Whether the PC has an address a phone can reach (LAN or Tailscale). Tests replace it.</summary>
+    public Func<bool> NetworkReady { get; set; } = () => LanAddresses.Find().Count > 0 || Streaming.WebRtcPeer.TailscaleAddress() is not null;
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
     /// <summary>Live stats of the active stream, published by the session handler.</summary>

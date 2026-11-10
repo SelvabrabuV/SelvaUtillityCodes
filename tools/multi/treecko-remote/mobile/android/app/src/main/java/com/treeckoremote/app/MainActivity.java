@@ -16,6 +16,7 @@ import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -43,15 +44,18 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
 
+import androidx.webkit.ProxyConfig;
+import androidx.webkit.ProxyController;
+import androidx.webkit.WebViewFeature;
+
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
-import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Android app for Treecko Remote.
@@ -59,18 +63,21 @@ import java.util.Locale;
  * The phone UI is the same web app the Windows agent serves (pairing, viewer, keyboard, AI);
  * this activity shows it full screen in a WebView.
  *
- * Same Wi-Fi: the agent serves HTTPS with its own self-signed certificate. The app pins that
- * certificate's SHA-256 fingerprint, either from the QR code shown on the PC or after the person
- * confirms that the security code matches the one on the PC. Any other certificate is refused.
- * Tailscale addresses (https://…ts.net) have normal certificates and need no pin.
+ * Same Wi-Fi: the PC is identified by its own certificate's SHA-256 fingerprint, taken from the
+ * QR code on the PC or confirmed by comparing the security code. The WebView always opens the PC
+ * under a fixed name served through {@link LocalProxy}, so the origin (and the device key the web
+ * app keeps for it) stays the same when the PC's IP address changes, for example when it moves
+ * between the router's 2.4 GHz and 5 GHz networks. When the address stops answering,
+ * {@link PcFinder} looks for the certificate on the local network and the connection continues.
  *
- * Device keys stay in the WebView's IndexedDB as non-extractable WebCrypto keys, exactly as in a
- * browser. Navigation is locked to the PC's origin; other links open in the browser.
+ * Tailscale addresses (https://…ts.net) have normal certificates and are opened directly.
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "treecko-remote";
-    private static final String KEY_URL = "pcUrl";
-    private static final String PIN_PREFIX = "pin:";
+    private static final String KEY_MODE = "mode";        // "lan" or "direct"
+    private static final String KEY_DIRECT_URL = "direct.url";
+    private static final String LEGACY_URL = "pcUrl";      // version 0.2
+    private static final String LEGACY_PIN = "pin:";       // version 0.2
     /** Port the agent uses for same-Wi-Fi HTTPS (LocalNetwork.DefaultPort on the PC). */
     static final int LAN_PORT = 47801;
     private static final int BG = 0xFF0F1115;
@@ -79,12 +86,16 @@ public class MainActivity extends Activity {
     private static final int ACCENT = 0xFF3FB950;
     private static final int ERROR = 0xFFF85149;
 
+    private final ExecutorService io = Executors.newCachedThreadPool();
     private FrameLayout root;
     private WebView web;
     private View overlay;
     private String origin;
-    private AlertDialog trustDialog;
-    private final List<SslErrorHandler> pendingTrust = new ArrayList<>();
+    private LanPc lan;
+    private LocalProxy proxy;
+    private final Object findGate = new Object();
+    private long lastFindAt;
+    private String lastFindResult;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -103,16 +114,41 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
+        migrateLegacyPrefs();
         if (handleConnectLink(getIntent())) return;
-        String saved = prefs().getString(KEY_URL, null);
-        if (saved != null) openPc(saved);
-        else showSetup(null);
+        openSaved();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         handleConnectLink(intent);
+    }
+
+    private void openSaved() {
+        LanPc saved = LanPc.load(prefs());
+        String direct = prefs().getString(KEY_DIRECT_URL, null);
+        if ("lan".equals(prefs().getString(KEY_MODE, null)) && saved != null) openLan(saved);
+        else if (direct != null) openDirect(direct);
+        else showSetup(null);
+    }
+
+    /** Version 0.2 saved "https://<ip>:47801/" with a pin per address; keep that PC. */
+    private void migrateLegacyPrefs() {
+        SharedPreferences p = prefs();
+        String url = p.getString(LEGACY_URL, null);
+        if (url == null || p.contains(KEY_MODE)) return;
+        Uri u = Uri.parse(url);
+        String pin = p.getString(LEGACY_PIN + originOf(u), null);
+        SharedPreferences.Editor e = p.edit().remove(LEGACY_URL);
+        for (String k : p.getAll().keySet()) if (k.startsWith(LEGACY_PIN)) e.remove(k);
+        if (pin != null && u.getHost() != null) {
+            LanPc.fromUrl(url, pin, null).save(e);
+            e.putString(KEY_MODE, "lan");
+        } else {
+            e.putString(KEY_DIRECT_URL, url).putString(KEY_MODE, "direct");
+        }
+        e.apply();
     }
 
     // ---- Layout: draw edge to edge and pad for the status bar, navigation bar, cutout, and keyboard.
@@ -161,23 +197,14 @@ public class MainActivity extends Activity {
         input.setTextColor(FG);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setImeOptions(EditorInfo.IME_ACTION_GO);
-        String saved = prefs().getString(KEY_URL, null);
-        if (saved != null) input.setText(saved);
+        LanPc saved = LanPc.load(prefs());
+        if (saved != null) input.setText(saved.host + ":" + saved.port);
+        else if (prefs().getString(KEY_DIRECT_URL, null) != null) input.setText(prefs().getString(KEY_DIRECT_URL, ""));
         box.addView(input, matchWidth());
         box.addView(space(8));
 
         Button connect = button("Connect", false);
-        Runnable go = () -> {
-            String url = normalize(input.getText().toString());
-            if (url == null) {
-                err.setText("Type the address from the PC, for example 192.168.1.5:" + LAN_PORT
-                        + " or https://my-pc.tail1234.ts.net");
-                err.setVisibility(View.VISIBLE);
-                return;
-            }
-            prefs().edit().putString(KEY_URL, url).apply();
-            openPc(url);
-        };
+        Runnable go = () -> connectTyped(input.getText().toString(), err);
         connect.setOnClickListener(v -> go.run());
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO
@@ -200,6 +227,14 @@ public class MainActivity extends Activity {
         box.addView(text("Away from home? Use your PC's Tailscale address (https://…ts.net) instead.", 13, MUTED, false));
 
         showOverlay(scroll);
+    }
+
+    private void showBusy(String message) {
+        LinearLayout box = column();
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(BG);
+        box.addView(text(message, 17, FG, false));
+        showOverlay(box);
     }
 
     private void scanQr(TextView err) {
@@ -234,15 +269,81 @@ public class MainActivity extends Activity {
         String url = normalize(link.getQueryParameter("url"));
         String fp = link.getQueryParameter("fp");
         if (url == null || fp == null || !fp.matches("[0-9a-f]{64}")) return false;
-        // The QR code came from the PC's own screen, so its fingerprint replaces any earlier pin.
-        prefs().edit().putString(KEY_URL, url).putString(PIN_PREFIX + originOf(Uri.parse(url)), fp).apply();
-        openPc(url);
+        // The QR code came from the PC's own screen, so it is trusted as is.
+        LanPc pc = LanPc.fromUrl(url, fp, link.getQueryParameter("name"));
+        saveLan(pc);
+        openLan(pc);
         return true;
+    }
+
+    /** A typed address: a local one is checked by certificate first; a Tailscale one opens directly. */
+    private void connectTyped(String raw, TextView err) {
+        String url = normalize(raw);
+        if (url == null) {
+            err.setText("Type the address from the PC, for example 192.168.1.5:" + LAN_PORT
+                    + " or https://my-pc.tail1234.ts.net");
+            err.setVisibility(View.VISIBLE);
+            return;
+        }
+        Uri u = Uri.parse(url);
+        if (!"https".equals(u.getScheme()) || !isLocalHost(u.getHost())) {
+            prefs().edit().putString(KEY_DIRECT_URL, url).putString(KEY_MODE, "direct").apply();
+            openDirect(url);
+            return;
+        }
+        String host = u.getHost();
+        int port = u.getPort() > 0 ? u.getPort() : LAN_PORT;
+        showBusy("Checking " + host + " …");
+        io.execute(() -> {
+            String fp = PcFinder.probeFingerprint(host, port, 4000);
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (fp == null) {
+                    showSetup("Could not reach " + host + ":" + port + ". Check that the phone is on the same "
+                            + "Wi-Fi and that Treecko Remote runs on the PC.");
+                    return;
+                }
+                LanPc known = LanPc.load(prefs());
+                if (known != null && known.fingerprint.equals(fp)) {
+                    known.host = host;
+                    saveLan(known);
+                    openLan(known);
+                    return;
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle("Is this your PC?")
+                        .setMessage("Check that this security code matches the one in the PC's "
+                                + "\"Connect a phone (same Wi-Fi)\" window:\n\n" + securityCode(fp)
+                                + "\n\nOnly continue if they are the same.")
+                        .setCancelable(false)
+                        .setPositiveButton("Codes match", (d, w) -> {
+                            LanPc pc = new LanPc(fp, host, port, null);
+                            saveLan(pc);
+                            openLan(pc);
+                        })
+                        .setNegativeButton("Cancel", (d, w) -> showSetup("Not connected. Scan the QR code on the PC to connect safely."))
+                        .show();
+            });
+        });
+    }
+
+    private void saveLan(LanPc pc) {
+        SharedPreferences.Editor e = prefs().edit();
+        pc.save(e);
+        e.putString(KEY_MODE, "lan").remove(KEY_DIRECT_URL).apply();
+    }
+
+    /** IP addresses and names that only make sense on the home network. */
+    static boolean isLocalHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(Locale.ROOT);
+        return h.matches("\\d{1,3}(\\.\\d{1,3}){3}") || h.endsWith(".local") || h.endsWith(".lan")
+                || h.endsWith(".home") || h.endsWith(".home.arpa") || !h.contains(".");
     }
 
     /**
      * Accepts "192.168.1.5", "192.168.1.5:47801", "my-pc.tail1234.ts.net", or a full URL and returns
-     * "https://host[:port]/", or null. An IP address without a port gets the same-Wi-Fi port.
+     * "https://host[:port]/", or null. A local address without a port gets the same-Wi-Fi port.
      */
     static String normalize(String raw) {
         String s = raw == null ? "" : raw.trim();
@@ -252,11 +353,11 @@ public class MainActivity extends Activity {
         String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
         String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
         if (host.isEmpty()) return null;
-        boolean local = host.equals("localhost") || host.equals("127.0.0.1");
+        boolean loopback = host.equals("localhost") || host.equals("127.0.0.1");
         // The web app needs a secure context (WebCrypto keys): HTTPS, or localhost for development.
-        if (!scheme.equals("https") && !(scheme.equals("http") && local)) return null;
+        if (!scheme.equals("https") && !(scheme.equals("http") && loopback)) return null;
         int port = u.getPort();
-        if (port <= 0 && scheme.equals("https") && host.matches("\\d{1,3}(\\.\\d{1,3}){3}")) port = LAN_PORT;
+        if (port <= 0 && scheme.equals("https") && isLocalHost(host) && !loopback) port = LAN_PORT;
         return scheme + "://" + host + (port > 0 ? ":" + port : "") + "/";
     }
 
@@ -302,9 +403,77 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private void openPc(String url) {
+    /** Same Wi-Fi: open the PC under its fixed name through the in-app tunnel. */
+    private void openLan(LanPc pc) {
         if (showUpdateWebViewIfNeeded()) return;
+        lan = pc;
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            // Very old WebView: fall back to the address itself (pairing is then tied to it).
+            load(pc.directUrl());
+            return;
+        }
+        try {
+            if (proxy == null || !proxy.stableHost().equals(pc.stableHost())) {
+                if (proxy != null) proxy.close();
+                proxy = new LocalProxy(pc.stableHost(), new LocalProxy.Resolver() {
+                    @Override
+                    public String currentHost() {
+                        return lan == null ? null : lan.host;
+                    }
+
+                    @Override
+                    public String rediscover() {
+                        return rediscoverPc();
+                    }
+                });
+            }
+        } catch (Exception e) {
+            load(pc.directUrl());
+            return;
+        }
+        ProxyConfig config = new ProxyConfig.Builder().addProxyRule("127.0.0.1:" + proxy.port()).build();
+        ProxyController.getInstance().setProxyOverride(config, Runnable::run, () -> load(pc.stableUrl()));
+    }
+
+    /** Tailscale (or development) address with a normal certificate: no tunnel, no pin. */
+    private void openDirect(String url) {
+        if (showUpdateWebViewIfNeeded()) return;
+        lan = null;
+        if (proxy != null) {
+            proxy.close();
+            proxy = null;
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            ProxyController.getInstance().clearProxyOverride(Runnable::run, () -> load(url));
+        } else {
+            load(url);
+        }
+    }
+
+    /**
+     * Called by the tunnel when the PC's last address does not answer. Several connections can
+     * fail at once; they share one search, and a fresh result is reused for a few seconds.
+     */
+    private String rediscoverPc() {
+        LanPc pc = lan;
+        if (pc == null) return null;
+        synchronized (findGate) {
+            if (SystemClock.elapsedRealtime() - lastFindAt < 5000) return lastFindResult;
+            String found = PcFinder.find(getApplicationContext(), pc.fingerprint, pc.port, pc.host);
+            lastFindAt = SystemClock.elapsedRealtime();
+            lastFindResult = found;
+            if (found != null && !found.equals(pc.host)) {
+                pc.host = found;
+                SharedPreferences.Editor e = prefs().edit();
+                pc.save(e);
+                e.apply();
+            }
+            return found;
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void load(String url) {
         hideOverlay();
         origin = originOf(Uri.parse(url));
         if (web == null) {
@@ -347,11 +516,7 @@ public class MainActivity extends Activity {
         if (cert == null) return null;
         try {
             X509Certificate x = cert.getX509Certificate();
-            if (x == null) return null;
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(x.getEncoded());
-            StringBuilder sb = new StringBuilder(64);
-            for (byte b : d) sb.append(String.format(Locale.ROOT, "%02x", b));
-            return sb.toString();
+            return x == null ? null : PcFinder.fingerprint(x.getEncoded());
         } catch (Exception e) {
             return null;
         }
@@ -378,7 +543,11 @@ public class MainActivity extends Activity {
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) showError("Cannot reach the PC (" + error.getDescription() + ").");
+            if (request.isForMainFrame()) {
+                showError(lan != null
+                        ? "The PC did not answer on this Wi-Fi, and the app could not find it at another address."
+                        : "Cannot reach the PC (" + error.getDescription() + ").");
+            }
         }
 
         @Override
@@ -392,23 +561,23 @@ public class MainActivity extends Activity {
         @SuppressLint("WebViewClientOnReceivedSslError")
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-            // Only the PC's own pinned certificate is accepted; everything else is refused.
-            Uri u = Uri.parse(error.getUrl());
-            String o = originOf(u);
+            // Same Wi-Fi: only the PC's own pinned certificate is accepted. Everything else is refused.
+            LanPc pc = lan;
+            String host = Uri.parse(error.getUrl()).getHost();
             String fp = fingerprint(error.getCertificate());
-            String pin = prefs().getString(PIN_PREFIX + o, null);
-            if (fp != null && fp.equals(pin)) {
+            boolean ourPc = pc != null && host != null
+                    && (host.equalsIgnoreCase(pc.stableHost()) || host.equalsIgnoreCase(pc.host));
+            if (ourPc && pc.fingerprint.equals(fp)) {
                 handler.proceed();
-            } else if (pin != null) {
-                handler.cancel();
+                return;
+            }
+            handler.cancel();
+            if (ourPc) {
                 showError("The PC's security certificate has changed, so the app did not connect. "
                         + "If you reinstalled Treecko Remote on the PC, scan its QR code again. "
                         + "Otherwise someone may be intercepting the connection.");
-            } else if (fp != null && o.equals(origin)) {
-                askToTrust(fp, handler);
-            } else {
-                handler.cancel();
-                if (o.equals(origin)) showError("The PC's HTTPS certificate is not valid.");
+            } else if (sameOrigin(Uri.parse(error.getUrl()))) {
+                showError("The PC's HTTPS certificate is not valid.");
             }
         }
 
@@ -418,35 +587,9 @@ public class MainActivity extends Activity {
             root.removeView(web);
             web.destroy();
             web = null;
-            String saved = prefs().getString(KEY_URL, null);
-            if (saved != null) openPc(saved);
-            else showSetup(null);
+            openSaved();
             return true;
         }
-    }
-
-    /** First connection to a typed address: compare the security code with the PC before trusting it. */
-    private void askToTrust(String fp, SslErrorHandler handler) {
-        pendingTrust.add(handler);
-        if (trustDialog != null && trustDialog.isShowing()) return;
-        String pinOrigin = origin;
-        trustDialog = new AlertDialog.Builder(this)
-                .setTitle("Is this your PC?")
-                .setMessage("Check that this security code matches the one in the PC's "
-                        + "\"Connect a phone (same Wi-Fi)\" window:\n\n" + securityCode(fp)
-                        + "\n\nOnly continue if they are the same.")
-                .setCancelable(false)
-                .setPositiveButton("Codes match", (d, w) -> {
-                    prefs().edit().putString(PIN_PREFIX + pinOrigin, fp).apply();
-                    for (SslErrorHandler h : pendingTrust) h.proceed();
-                    pendingTrust.clear();
-                })
-                .setNegativeButton("Cancel", (d, w) -> {
-                    for (SslErrorHandler h : pendingTrust) h.cancel();
-                    pendingTrust.clear();
-                    showSetup("Not connected. Scan the QR code on the PC to connect safely.");
-                })
-                .show();
     }
 
     private void showError(String message) {
@@ -463,7 +606,11 @@ public class MainActivity extends Activity {
         Button retry = button("Retry", true);
         retry.setOnClickListener(v -> {
             hideOverlay();
+            synchronized (findGate) {
+                lastFindAt = 0; // search again
+            }
             if (web != null) web.reload();
+            else openSaved();
         });
         box.addView(retry, matchWidth());
         box.addView(space(8));
@@ -514,16 +661,17 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (trustDialog != null) trustDialog.dismiss();
         if (web != null) {
             root.removeView(web);
             web.destroy();
             web = null;
         }
+        if (proxy != null) proxy.close();
+        io.shutdownNow();
         super.onDestroy();
     }
 
-    // ---- Small view helpers (no AndroidX needed).
+    // ---- Small view helpers.
 
     private SharedPreferences prefs() {
         return getSharedPreferences(PREFS, Context.MODE_PRIVATE);

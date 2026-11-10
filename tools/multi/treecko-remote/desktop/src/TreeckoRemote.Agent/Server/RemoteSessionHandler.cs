@@ -160,6 +160,14 @@ public sealed class RemoteSessionHandler
         private string _transport = "none";
         private NetworkSample _lastClient;
         private double _rtcpLoss;
+        private readonly object _msgGate = new();
+        private readonly System.Threading.Timer _netTimer;
+        private long _netChangedAt;
+        private (string Transport, string? MonitorId, string? Quality, string[]? Codecs)? _pendingStart;
+        private bool _disposed;
+
+        /// <summary>How long to wait for the PC's network to come back after a change before giving up on a held stream start.</summary>
+        private static readonly TimeSpan NetworkWait = TimeSpan.FromSeconds(45);
 
         public Connection(AgentHost host, ControlSession session, WsOutbox outbox, ILogger log)
         {
@@ -175,6 +183,54 @@ public sealed class RemoteSessionHandler
             _host.SetAiMonitor?.Invoke(_monitorId);
             _host.ActiveStreamStats = StatsObject;
             _statsTimer = new System.Threading.Timer(_ => _out.SendText(Json(new { type = "server-stats", stats = StatsObject() })), null, 2000, 2000);
+            _netTimer = new System.Threading.Timer(_ => CheckNetwork(), null, Timeout.Infinite, Timeout.Infinite);
+            System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
+        }
+
+        // ---- network changes (Wi-Fi band switch, reconnect, DHCP renew)
+
+        private void OnNetworkAddressChanged(object? sender, EventArgs e)
+        {
+            Interlocked.Exchange(ref _netChangedAt, _host.Time.GetTimestamp());
+            // Addresses settle a moment after the event; check once they have.
+            try { _netTimer.Change(2500, Timeout.Infinite); } catch (ObjectDisposedException) { }
+        }
+
+        /// <summary>
+        /// After a network change: wait until the PC has a usable address again, then start a stream
+        /// that was held back meanwhile, or tell the phone to re-establish WebRTC on the new path.
+        /// </summary>
+        private void CheckNetwork()
+        {
+            lock (_msgGate)
+            {
+                if (_disposed) return;
+                bool waitedTooLong = _host.Time.GetElapsedTime(Interlocked.Read(ref _netChangedAt)) > NetworkWait;
+                if (!_host.NetworkReady())
+                {
+                    if (waitedTooLong)
+                    {
+                        if (_pendingStart is not null)
+                        {
+                            _pendingStart = null;
+                            _out.SendText(Json(new { type = "stream-state", state = "failed", transport = "webrtc", reason = "The PC has no network connection." }));
+                        }
+                        return;
+                    }
+                    try { _netTimer.Change(1000, Timeout.Infinite); } catch (ObjectDisposedException) { }
+                    return;
+                }
+                _log.LogInformation("Network changed; the PC has a usable address again.");
+                if (_pendingStart is { } p)
+                {
+                    _pendingStart = null;
+                    StartStream(p.Transport, p.MonitorId, p.Quality, p.Codecs);
+                }
+                else
+                {
+                    _out.SendText(Json(new { type = "network-changed" }));
+                }
+            }
         }
 
         public void SendWelcome()
@@ -199,6 +255,11 @@ public sealed class RemoteSessionHandler
         }
 
         public void Handle(JsonObject msg)
+        {
+            lock (_msgGate) HandleCore(msg);
+        }
+
+        private void HandleCore(JsonObject msg)
         {
             string type = msg["type"]?.GetValue<string>() ?? "";
             switch (type)
@@ -347,7 +408,18 @@ public sealed class RemoteSessionHandler
                 return;
             }
 
-            // WebRTC
+            // WebRTC. During a network switch the PC briefly has no usable address; an offer made
+            // then has no reachable candidates and fails. Hold the start until the network is back.
+            if (!_host.NetworkReady())
+            {
+                _pendingStart = (transport, monitorId, quality, clientCodecs);
+                if (_host.Time.GetElapsedTime(Interlocked.Read(ref _netChangedAt)) > NetworkWait)
+                    Interlocked.Exchange(ref _netChangedAt, _host.Time.GetTimestamp());
+                _out.SendText(Json(new { type = "stream-state", state = "waiting-network", transport = "webrtc" }));
+                _log.LogInformation("Stream start held until the PC's network is back.");
+                try { _netTimer.Change(1000, Timeout.Infinite); } catch (ObjectDisposedException) { }
+                return;
+            }
             var peer = new WebRtcPeer(IceServersForAgent(), _host.Encoders.H264, _host.Encoders.Vp8, settings.Streaming.PreferH264,
                 settings.Streaming.WebRtcInterfaces, _log);
             peer.LocalCandidate += c => _out.SendText(Json(new { type = "ice", candidate = c.candidate, sdpMid = c.sdpMid, sdpMLineIndex = c.sdpMLineIndex }));
@@ -477,6 +549,9 @@ public sealed class RemoteSessionHandler
 
         public void Dispose()
         {
+            System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
+            lock (_msgGate) _disposed = true;
+            _netTimer.Dispose();
             _statsTimer.Dispose();
             _host.Executions.Updated -= _onExecution;
             _input.ReleaseAll();

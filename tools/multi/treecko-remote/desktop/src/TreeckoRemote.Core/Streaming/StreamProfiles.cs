@@ -9,9 +9,11 @@ public readonly record struct StreamTarget(StreamTier Tier, int Width, int Heigh
 
 public static class StreamTiers
 {
-    public static readonly StreamTier Low = new("480p", 854, 480, 12, 250, 600, 900);
-    public static readonly StreamTier Medium = new("720p", 1280, 720, 24, 600, 1500, 2500);
-    public static readonly StreamTier High = new("1080p", 1920, 1080, 30, 1500, 3500, 6000);
+    // Desktop content (text, sharp edges) needs far more bits than camera video to stay readable.
+    // These suit Wi-Fi and 4G/5G; adaptive mode drops lower only while the network shows real congestion.
+    public static readonly StreamTier Low = new("480p", 854, 480, 24, 400, 1200, 2000);
+    public static readonly StreamTier Medium = new("720p", 1280, 720, 30, 1000, 3000, 5000);
+    public static readonly StreamTier High = new("1080p", 1920, 1080, 30, 2500, 6000, 12000);
 
     public static readonly IReadOnlyList<StreamTier> All = [Low, Medium, High];
 
@@ -58,9 +60,10 @@ public readonly record struct NetworkSample(
     double? AvailableKbps = null);
 
 /// <summary>
-/// Picks bitrate and tier from client feedback. Responsiveness wins over quality:
-/// it cuts fast on loss or high latency and raises slowly after a stable period.
-/// In fixed modes it only adjusts bitrate inside the chosen tier.
+/// Picks bitrate and tier from client feedback. It backs off when congestion persists (two
+/// samples in a row, so a single loss spike at start-up or during a Wi-Fi hiccup is ignored)
+/// and climbs back quickly once the link is clean. In fixed modes it only adjusts bitrate
+/// inside the chosen tier.
 /// </summary>
 public sealed class AdaptiveBitrateController
 {
@@ -70,6 +73,7 @@ public sealed class AdaptiveBitrateController
     private int _kbps;
     private long _goodSince;
     private long _lastChange;
+    private int _badStreak;
 
     public AdaptiveBitrateController(QualityMode mode, TimeProvider? time = null)
     {
@@ -81,11 +85,14 @@ public sealed class AdaptiveBitrateController
     public StreamTier Tier => _tier;
     public int Kbps => _kbps;
 
-    /// <summary>Seconds of good samples before raising bitrate.</summary>
-    public double IncreaseAfterSeconds { get; init; } = 8;
+    /// <summary>Seconds of clean samples before raising bitrate.</summary>
+    public double IncreaseAfterSeconds { get; init; } = 4;
 
     /// <summary>Minimum seconds between two changes in the same direction.</summary>
     public double MinSecondsBetweenChanges { get; init; } = 2;
+
+    /// <summary>Consecutive congested samples needed before backing off.</summary>
+    public int CongestedSamplesToBackOff { get; init; } = 2;
 
     public void SetMode(QualityMode mode)
     {
@@ -94,6 +101,7 @@ public sealed class AdaptiveBitrateController
         _kbps = _tier.StartKbps;
         _goodSince = _time.GetTimestamp();
         _lastChange = 0;
+        _badStreak = 0;
     }
 
     /// <summary>Feeds one sample. Returns true when tier or bitrate changed.</summary>
@@ -111,15 +119,17 @@ public sealed class AdaptiveBitrateController
         if (congested)
         {
             _goodSince = now;
+            if (++_badStreak < CongestedSamplesToBackOff) return false;
             if (sinceChange < MinSecondsBetweenChanges / 2) return false;
-            int target = (int)(_kbps * (severe ? 0.5 : 0.75));
+            int target = (int)(_kbps * (severe ? 0.5 : 0.7));
             if (available is { } avail) target = Math.Min(target, (int)(avail * 0.85));
             return Apply(target, now, allowTierDown: true);
         }
 
+        _badStreak = 0;
         if (_time.GetElapsedTime(_goodSince, now).TotalSeconds < IncreaseAfterSeconds) return false;
         if (sinceChange < MinSecondsBetweenChanges) return false;
-        int up = (int)(_kbps * 1.15) + 50;
+        int up = (int)(_kbps * 1.5) + 100;
         if (available is { } room) up = Math.Min(up, (int)(room * 0.85));
         if (up <= _kbps) return false;
         _goodSince = now;

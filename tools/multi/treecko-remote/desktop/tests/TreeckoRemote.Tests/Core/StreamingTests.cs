@@ -24,13 +24,15 @@ public sealed class StreamingTests
     }
 
     [Fact]
-    public void Adaptive_quality_backs_off_fast_on_loss_and_recovers_slowly()
+    public void Adaptive_quality_backs_off_on_sustained_loss_and_recovers()
     {
         var time = new FakeTimeProvider();
         var abr = new AdaptiveBitrateController(QualityMode.Auto, time);
         Assert.Equal(StreamTiers.Medium, abr.Tier);
         int start = abr.Kbps;
 
+        time.Advance(TimeSpan.FromSeconds(2));
+        Assert.False(abr.Update(new NetworkSample(80, 0.12, 1000, 20))); // one bad sample is not enough
         time.Advance(TimeSpan.FromSeconds(2));
         Assert.True(abr.Update(new NetworkSample(80, 0.12, 1000, 20)));
         Assert.True(abr.Kbps < start);
@@ -64,9 +66,33 @@ public sealed class StreamingTests
     {
         var time = new FakeTimeProvider();
         var abr = new AdaptiveBitrateController(QualityMode.Balanced, time);
+        for (int i = 0; i < 2; i++) { time.Advance(TimeSpan.FromSeconds(2)); abr.Update(new NetworkSample(50, 0, 1500, 24, AvailableKbps: 2000)); }
+        Assert.True(abr.Kbps <= 2000);
+    }
+
+    [Fact]
+    public void A_single_loss_spike_at_start_does_not_drop_quality()
+    {
+        // From a real session: the first report showed 18 % loss (start-up), then a clean link.
+        var time = new FakeTimeProvider();
+        var abr = new AdaptiveBitrateController(QualityMode.Auto, time);
         time.Advance(TimeSpan.FromSeconds(2));
-        abr.Update(new NetworkSample(50, 0, 700, 24, AvailableKbps: 900));
-        Assert.True(abr.Kbps <= 900);
+        abr.Update(new NetworkSample(5, 0.184, 900, 20));
+        for (int i = 0; i < 3; i++) { time.Advance(TimeSpan.FromSeconds(2)); abr.Update(new NetworkSample(5, 0, 2800, 30)); }
+        Assert.NotEqual(StreamTiers.Low, abr.Tier);
+        Assert.True(abr.Kbps >= StreamTiers.Medium.StartKbps);
+    }
+
+    [Fact]
+    public void A_clean_fast_link_climbs_from_480p_to_1080p_within_a_minute()
+    {
+        var time = new FakeTimeProvider();
+        var abr = new AdaptiveBitrateController(QualityMode.Auto, time);
+        for (int i = 0; i < 12; i++) { time.Advance(TimeSpan.FromSeconds(2)); abr.Update(new NetworkSample(900, 0.3, 200, 5)); }
+        Assert.Equal(StreamTiers.Low, abr.Tier);
+        for (int i = 0; i < 30; i++) { time.Advance(TimeSpan.FromSeconds(2)); abr.Update(new NetworkSample(5, 0, 5000, 30)); }
+        Assert.Equal(StreamTiers.High, abr.Tier);
+        Assert.True(abr.Kbps >= StreamTiers.High.StartKbps);
     }
 
     [Fact]
@@ -76,7 +102,7 @@ public sealed class StreamingTests
         var time = new FakeTimeProvider();
         var abr = new AdaptiveBitrateController(QualityMode.Auto, time);
         for (int i = 0; i < 10; i++) { time.Advance(TimeSpan.FromSeconds(2)); abr.Update(new NetworkSample(5, 0, 150, 1, AvailableKbps: 300)); }
-        Assert.Equal(StreamTiers.Medium, abr.Tier);
+        Assert.NotEqual(StreamTiers.Low, abr.Tier); // never pushed down by the meaningless estimate
         Assert.True(abr.Kbps >= StreamTiers.Medium.StartKbps);
     }
 

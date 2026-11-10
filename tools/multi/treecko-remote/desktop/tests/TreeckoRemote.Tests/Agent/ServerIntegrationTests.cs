@@ -194,6 +194,25 @@ public sealed class ServerIntegrationTests
     }
 
     [Fact]
+    public async Task Webrtc_start_waits_while_the_pc_has_no_network_and_continues_when_it_is_back()
+    {
+        // A Wi-Fi band switch: the PC briefly has no usable address. An offer made then could not connect.
+        await using var a = await TestAgent.StartAsync();
+        bool ready = false;
+        a.Host.NetworkReady = () => ready;
+        var (id, key) = await a.PairAsync();
+        using var ws = await a.ConnectAsync(await a.TokenAsync(id, key));
+        await ws.WaitForAsync("welcome");
+        await ws.SendAsync(new { type = "start-stream", transport = "webrtc", quality = "balanced" });
+        var waiting = await ws.WaitForAsync("stream-state");
+        Assert.Equal("waiting-network", waiting!["state"]!.GetValue<string>());
+
+        ready = true; // the network is back; the held start goes ahead without the phone asking again
+        var offer = await ws.WaitForAsync("offer", 5000);
+        Assert.Contains("m=video", offer!["sdp"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Websocket_relay_is_refused_when_disabled()
     {
         await using var a = await TestAgent.StartAsync(s => s.Streaming.AllowWebSocketRelay = false);

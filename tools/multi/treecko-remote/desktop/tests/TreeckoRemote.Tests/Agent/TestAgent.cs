@@ -33,6 +33,7 @@ public sealed class TestAgent : IAsyncDisposable
         var host = AgentHost.Create(new AgentPaths(dir.Path), new FakeMonitors(), injector, (_, _, _) => (desktop, desktop),
             new InMemorySecretStore(), new FakePlannerFactory(planner));
         host.Encoders = new EncoderCapabilities(true, "test encoder", true);
+        host.NetworkReady = () => true; // do not depend on this machine's adapters
         if (configure is not null) host.Settings.Update(configure);
         var app = AgentServer.Build(host, new AgentServerOptions { UseTestServer = true }, b => b.WebHost.UseTestServer());
         await app.StartAsync();
