@@ -12,15 +12,18 @@ technologies:
   - typescript
   - vite
   - pwa
+  - android
+  - java
 status: building
 summary: >
   Self-hosted remote desktop: view and control a Windows PC from an Android phone over
   Tailscale with WebRTC, touch gestures, and optional AI-driven desktop actions.
 entry: desktop/src/TreeckoRemote.Agent/Program.cs
-run: powershell -File desktop/scripts/run-dev.ps1
+run: start.bat (stop.bat to stop); build-apk.bat for the Android app
 requires:
   - Windows 10 or 11 with a signed-in desktop session
   - .NET SDK 10 to build
   - Node.js 22 or later to build the mobile app
   - Tailscale on the PC and the phone for access over mobile data
-  - Chrome for Android (or another browser with WebRTC and WebCodecs)
+  - Chrome for Android, or the Android app (Android 10+ with an up-to-date Android System WebView)
+  - Android Studio (JDK 17+ and the Android SDK) to build the APK

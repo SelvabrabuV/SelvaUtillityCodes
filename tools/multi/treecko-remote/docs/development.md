@@ -61,6 +61,33 @@ The executable is not code-signed. SmartScreen may warn on first run; sign it wi
 
 There is no MSI installer. If you want one, wrap the publish folder with WiX or MSIX packaging; nothing in the app requires an installer.
 
+## Start and stop scripts
+
+`start.bat` and `stop.bat` in the tool folder run the published build (`desktop/artifacts/TreeckoRemote-win-x64`).
+
+- `start.bat` publishes on first use, then launches the agent detached from the console. `start.bat rebuild` rebuilds the APK (when Android tools exist) and republishes. It refuses to rebuild while the agent runs.
+- `stop.bat` runs `TreeckoRemote.Agent.exe --stop`. That signals the named event `Local\TreeckoRemote.Agent.Stop.<user>`; the agent ends sessions, releases held input, and stops the server, then exits. If the process is still alive after about 20 seconds, `stop.bat` ends it with `taskkill /F`.
+- `--stop` exit codes: 0 stopped, 3 not running, 4 did not stop within 15 seconds.
+
+## Android app (APK)
+
+`mobile/android` is a Gradle project (Android Gradle Plugin 8.13, Gradle 8.14 wrapper, Java 17, no AndroidX). It holds a single activity, `MainActivity`:
+
+- It asks once for the PC address and accepts only `https://` addresses, or `http://localhost` for development.
+- It loads the agent's phone UI full screen in a WebView. The PWA's code therefore always comes from the agent, so an APK never needs rebuilding when the phone UI changes.
+- Navigation is locked to that origin; other links open in the browser. Bad certificates are refused, and camera and microphone requests are denied.
+- The screen stays on, the layout is edge to edge with system-bar and keyboard insets, and rotation does not reload the page.
+- It shows an "Update Android System WebView" screen when the WebView is older than 94. The web build targets ES2022, and the relay uses WebCodecs.
+- Back goes back in the page; at the start it offers **Change PC** or **Exit**.
+
+```
+build-apk.bat                                  # or: powershell -File mobile/scripts/build-apk.ps1
+```
+
+The script finds the Android SDK (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, or `%LOCALAPPDATA%\Android\Sdk`) and a JDK 17+ (`JAVA_HOME`, Android Studio's `jbr`, or an installed JDK). On the first run it creates an EC signing key in `%LOCALAPPDATA%\TreeckoRemote\android-signing` (outside the repo). It writes `mobile/android/dist/TreeckoRemote.apk`. `publish.ps1` copies the APK into `wwwroot`, and the agent serves it at `/TreeckoRemote.apk` with the Android package content type.
+
+To try it against a dev agent over USB: `adb reverse tcp:47800 tcp:47800`, then enter `http://localhost:47800` in the app. Debug builds of the APK enable WebView remote debugging (`chrome://inspect`).
+
 ## Android PWA installation
 
 1. Phone: Tailscale on, open `https://<pc>.<tailnet>.ts.net/` in Chrome.

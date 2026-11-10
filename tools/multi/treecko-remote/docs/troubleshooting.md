@@ -25,4 +25,8 @@ Start with the diagnostics: tray → **Diagnostics…** on the PC, or ⋯ → **
 | AI action blocked by safety policy | Expected for apps off the allowlist or restricted windows. Edit `AllowedApplications` in tray Settings to add apps |
 | AI plan waits for approval | `AutoExecute` is off, the policy flagged a step, or screen text looked like prompt injection. Approve on the phone or in the tray dialog |
 | Port 47800 in use | Change `Port` in tray Settings (restart), then rerun `setup-tailscale-serve.ps1 -Port <n>` |
+| Android app: "Update Android System WebView" | Update **Android System WebView** and **Chrome** in the Play Store. The app needs version 94 or newer |
+| Android app: "Cannot connect" | Same checks as "Cannot reach the PC". Use **Change PC** to fix a mistyped address |
+| APK will not install over an older one | It was signed with a different key (another PC or a deleted `%LOCALAPPDATA%\TreeckoRemote\android-signing`). Uninstall the old app, install, and pair again |
+| `stop.bat` says it ended the process | The agent did not respond within about 20 s. Check the log; held keys may need **Release stuck keys** on the next session |
 | Firewall prompt for `TreeckoRemote.Tests` | Comes from the WebRTC loopback tests. Cancel is fine |

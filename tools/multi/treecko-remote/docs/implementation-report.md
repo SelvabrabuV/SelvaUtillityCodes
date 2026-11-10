@@ -25,6 +25,8 @@ All the results below come from runs on the development PC: Windows 11, AMD Rade
 | Real browser e2e | The published agent logic plus headless **Chrome** at Android phone size: pairing, live 1280×720 H.264 WebRTC video of this desktop with **Chrome's mDNS-hidden candidates** (connected as `prflx → host`), a 480p picture verified to have real content, the landscape layout, the WebSocket relay decoding 1280×720 with WebCodecs, the AI and keyboard panels |
 | Release package | `publish.ps1` builds a self-contained Release build; `--probe` lists both monitors and finds the AMD hardware H.264 encoder |
 | Treecko example | The example client signed and submitted against a live agent and streamed progress to `AWAITING_CONFIRMATION`. A wrong secret was rejected |
+| Android APK | `build-apk.ps1` built a signed release APK (`com.treeckoremote.app` 0.1.0, minSdk 29, targetSdk 36), and `apksigner verify` passed. On an Android 11 emulator, it installed, the setup screen rendered, and it loaded the agent page through `adb reverse`. That emulator image has WebView 83, which cannot run the ES2022 bundle, so the app now shows the "update WebView" screen there (verified). Pairing and video inside the APK's WebView were **not** run, because no emulator image with a current WebView was installed |
+| Start/stop scripts | `start.bat rebuild` built the APK, published, and started the agent; `/TreeckoRemote.apk` was served as `application/vnd.android.package-archive`. `stop.bat` stopped the agent cleanly ("Stop requested by another process" in the log, no forced kill), both right after start and 6 s later, in 0.5–1.2 s. A second `stop.bat` reports "not running" |
 
 Bugs found by these runs and fixed:
 
@@ -35,6 +37,7 @@ Bugs found by these runs and fixed:
 - A green picture at 852-pixel width on the AMD hardware encoder. Widths are now aligned to 16.
 - The quality was downgraded on an idle link because the app-limited bandwidth estimate was trusted.
 - The toolbar overlapped the keyboard.
+- No picture when the PC's display had gone to sleep: Desktop Duplication delivers no frames then. The streamer now keeps the display on (and the PC awake) while it streams. Found when the capture test failed on this PC after it sat idle, and passed once the display was awake.
 
 ## What still needs testing on real devices
 
@@ -54,7 +57,8 @@ These were **not** run. There was no Android phone, no Tailscale install, and no
    - Then try Claude, OpenAI, or Gemini with your key, plus "Take a screenshot and explain what is visible" with screenshot consent on.
 5. **NVIDIA encoder.** This laptop picked the AMD encoder first. A desktop PC with only an NVIDIA or Intel GPU should be checked with `--probe` and a session.
 6. **Real input injection.** Automated tests use a recording injector so they never click your desktop. The real `SendInput` path is exercised only by the manual checks above.
-7. **Treecko end to end.** Point your Treecko instance at the adapter using [treecko-integration.md](treecko-integration.md).
+7. **Android APK on a phone.** Install `TreeckoRemote.apk`, enter the `https://…ts.net` address, pair, and repeat checks 1–2 inside the app (keyboard insets, rotation without reload, back button).
+8. **Treecko end to end.** Point your Treecko instance at the adapter using [treecko-integration.md](treecko-integration.md).
 
 ## Known limitations
 
@@ -68,5 +72,6 @@ These were **not** run. There was no Android phone, no Tailscale install, and no
 - **Verification:** UI Automation lists at most 60 elements with a 3 s timeout, so complex apps may show only part of their UI to the planner. Raw clicks cannot be verified and are reported as unverified.
 - **History privacy:** AI history (including the text typed by AI steps) is kept in the local SQLite database. It is not sent anywhere.
 - **Packaging:** the executable is unsigned and there is no MSI. The self-contained folder is about 230 MB.
+- **Android app:** it is a WebView shell that loads the UI from the PC, so it needs the PC to be reachable (no offline screens beyond setup and errors). It is sideloaded, not on the Play Store, and needs Android System WebView 94 or newer.
 - **Multiple PCs:** each PC is used through its own address and PWA install. Calling another PC from one page needs that agent's `AllowedOrigins`.
 - **Debug-only test hook:** Debug builds have `--dev-auto-approve-pairing` for automated tests. Release builds do not.

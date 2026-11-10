@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using TreeckoRemote.Core.Display;
 using TreeckoRemote.Core.Streaming;
 using TreeckoRemote.Windows.Capture;
+using TreeckoRemote.Windows.Native;
 using TreeckoRemote.Windows.Video;
 
 namespace TreeckoRemote.Agent.Streaming;
@@ -117,6 +118,7 @@ public sealed class VideoStreamer : IDisposable
         double encodeMsTotal = 0;
         var clock = Stopwatch.StartNew();
         var ct = _cts.Token;
+        DisplayPower.KeepOn(); // wake a sleeping display and keep it on while streaming
 
         try
         {
@@ -250,6 +252,7 @@ public sealed class VideoStreamer : IDisposable
         {
             capturer?.Dispose();
             encoder?.Dispose();
+            DisplayPower.Release();
             Stats.State = "stopped";
         }
     }

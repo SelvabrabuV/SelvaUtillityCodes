@@ -148,6 +148,9 @@ public sealed class TrayApplication : ApplicationContext
         _host.Executions.Confirm(snap.Id, r == DialogResult.Yes, "tray");
     }
 
+    /// <summary>Exits the tray app from any thread (used by the --stop signal).</summary>
+    public void RequestExit() => _ui.BeginInvoke(ExitThread);
+
     protected override void ExitThreadCore()
     {
         _banner?.Close();

@@ -5,13 +5,37 @@ See and control your Windows PC from your Android phone, over Wi-Fi or 4G/5G, wi
 | | |
 | --- | --- |
 | Id | `treecko-remote` |
-| Platform | multi (Windows agent + Android PWA) |
-| Tech | C#/.NET 10, ASP.NET Core, SIPSorcery WebRTC, DXGI Desktop Duplication, Media Foundation H.264, WinForms tray · React 19, TypeScript, Vite, WebRTC, WebCodecs |
+| Platform | multi (Windows agent + Android app / PWA) |
+| Tech | C#/.NET 10, ASP.NET Core, SIPSorcery WebRTC, DXGI Desktop Duplication, Media Foundation H.264, WinForms tray · React 19, TypeScript, Vite, WebRTC, WebCodecs · Android WebView app (Java) |
 | Status | building. Automated tests and a real-browser test on Windows pass; phone-over-mobile-data testing is still to do (see [docs/implementation-report.md](docs/implementation-report.md)) |
 
 ## Run
 
 You need Windows 10 or 11, the .NET 10 SDK, and Node.js 22 or later.
+
+The quickest way, from this folder:
+
+| File | What it does |
+| --- | --- |
+| `start.bat` | Starts the agent with its tray icon. Builds it first if it has never been built. `start.bat rebuild` rebuilds everything, including the APK when Android Studio is installed |
+| `stop.bat` | Stops the agent cleanly: ends the session, releases held keys, then exits |
+| `build-apk.bat` | Builds the Android app into `mobile/android/dist/TreeckoRemote.apk` |
+
+### Android app (APK)
+
+The phone app is also packaged as an APK. It is a small native app that shows the same phone UI the agent serves, so the agent and the app always stay in step.
+
+1. Install Android Studio once (it brings the JDK and Android SDK), then run `build-apk.bat`.
+2. Get the APK onto the phone in one of these ways:
+   - Run `start.bat rebuild`. The agent then serves the APK; open `https://<pc>.<tailnet>.ts.net/TreeckoRemote.apk` in the phone's browser.
+   - USB: `adb install -r mobile/android/dist/TreeckoRemote.apk`.
+   - Copy the file to the phone and open it.
+3. Allow "Install unknown apps" for the browser or file manager when Android asks.
+4. Open **Treecko Remote**, enter the PC's `https://…ts.net` address, and pair.
+
+The APK is signed with a key kept in `%LOCALAPPDATA%\TreeckoRemote\android-signing`. Keep that folder: Android only installs updates signed with the same key. The app needs Android 10 or newer and an up-to-date Android System WebView (version 94 or newer); it tells you if the WebView is too old.
+
+### Manual steps
 
 ```
 cd tools/multi/treecko-remote/desktop
@@ -64,6 +88,8 @@ powershell -File scripts/test.ps1         # .NET + mobile tests; add -E2E for th
 | `desktop/tests` | xUnit tests (unit, integration, hardware, WebRTC loopback) and `e2e/browser-e2e.mjs` |
 | `desktop/scripts` | build, run, test, publish, Tailscale Serve |
 | `mobile/` | React PWA (`src/controls` gestures/viewport/keyboard, `src/streaming` connection, `src/pages`) |
+| `mobile/android` | Android app (Gradle, Java WebView shell); `mobile/scripts/build-apk.ps1` builds it |
+| `start.bat`, `stop.bat`, `build-apk.bat` | Start and stop the agent; build the APK |
 | `docs/` | Architecture, protocol, security, setup, AI, Treecko integration, troubleshooting, report |
 
 The tool uses `desktop/` and `mobile/` client folders instead of `src/`, as AGENTS.md describes for `tools/multi`.

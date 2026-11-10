@@ -283,6 +283,24 @@ public static class DpiAwareness
     public static int CurrentAwareness() => Win32.GetAwarenessFromDpiAwarenessContext(Win32.GetThreadDpiAwarenessContext());
 }
 
+/// <summary>
+/// Keeps the display on and the PC awake while a remote session streams. Desktop Duplication
+/// delivers no frames while the display is asleep, so without this a phone that connects to an
+/// idle PC sees nothing until something changes on the screen. The state belongs to the calling
+/// thread and is cleared by <see cref="Release"/> or when that thread ends.
+/// </summary>
+public static partial class DisplayPower
+{
+    private const uint EsContinuous = 0x80000000, EsSystemRequired = 0x1, EsDisplayRequired = 0x2;
+
+    [LibraryImport("kernel32.dll")]
+    private static partial uint SetThreadExecutionState(uint flags);
+
+    public static void KeepOn() => SetThreadExecutionState(EsContinuous | EsSystemRequired | EsDisplayRequired);
+
+    public static void Release() => SetThreadExecutionState(EsContinuous);
+}
+
 /// <summary>Reports whether the interactive desktop is the normal one (not Winlogon/UAC secure desktop).</summary>
 public static unsafe class DesktopState
 {

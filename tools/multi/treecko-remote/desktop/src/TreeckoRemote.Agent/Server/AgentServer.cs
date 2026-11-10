@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.StaticFiles;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
@@ -93,14 +94,18 @@ public static class AgentServer
         {
             var files = new PhysicalFileProvider(Path.GetFullPath(options.WebRoot));
             app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+            // The Android app (TreeckoRemote.apk) is published next to the PWA so a phone can download it.
+            var types = new FileExtensionContentTypeProvider();
+            types.Mappings[".apk"] = "application/vnd.android.package-archive";
             app.UseStaticFiles(new StaticFileOptions
             {
                 FileProvider = files,
+                ContentTypeProvider = types,
                 OnPrepareResponse = c =>
                 {
                     // The service worker and manifest must update promptly; hashed assets can be cached.
                     var name = c.File.Name;
-                    c.Context.Response.Headers.CacheControl = name is "sw.js" or "index.html" or "manifest.webmanifest" ? "no-cache" : "public, max-age=604800, immutable";
+                    c.Context.Response.Headers.CacheControl = name is "sw.js" or "index.html" or "manifest.webmanifest" || name.EndsWith(".apk") ? "no-cache" : "public, max-age=604800, immutable";
                 },
             });
             app.MapFallback(async ctx =>

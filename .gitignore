@@ -12,6 +12,8 @@ Desktop.ini
 .env.*
 *.pfx
 *.p12
+*.jks
+*.keystore
 
 # .NET / MSBuild
 bin/
@@ -27,6 +29,10 @@ __pycache__/
 .venv/
 venv/
 *.pyc
+
+# Android / Gradle
+.gradle/
+local.properties
 
 # Flutter / Dart
 .dart_tool/

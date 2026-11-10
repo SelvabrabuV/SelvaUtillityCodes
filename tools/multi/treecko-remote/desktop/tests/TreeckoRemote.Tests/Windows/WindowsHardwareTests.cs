@@ -42,7 +42,10 @@ public sealed class WindowsHardwareTests
         var monitor = new MonitorService().GetMonitors().First(m => m.IsPrimary);
         using var cap = ScreenCapturerFactory.Create(monitor);
         CaptureStatus status = CaptureStatus.NoChange;
-        for (int i = 0; i < 20 && status != CaptureStatus.NewFrame; i++) status = cap.Capture(100);
+        // As the streamer does: an idle PC's display may be asleep, and then duplication has no frames.
+        DisplayPower.KeepOn();
+        try { for (int i = 0; i < 30 && status != CaptureStatus.NewFrame; i++) status = cap.Capture(100); }
+        finally { DisplayPower.Release(); }
         Assert.Equal(CaptureStatus.NewFrame, status);
         Assert.Equal(monitor.Width, cap.Frame.Width);
         Assert.Equal(monitor.Height, cap.Frame.Height);

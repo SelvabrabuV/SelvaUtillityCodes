@@ -24,6 +24,8 @@ public static class Program
           --data-dir <path>   Use another data folder (default %LOCALAPPDATA%\TreeckoRemote).
           --web-root <path>   Folder with the built mobile app (default: wwwroot next to the exe).
           --probe             Print monitors and encoder support, then exit.
+          --stop              Ask a running agent to shut down cleanly, then exit.
+                              Exit code 0 = stopped, 3 = not running, 4 = did not stop in time.
           --help              Show this text.
         """;
 
@@ -47,12 +49,21 @@ public static class Program
             return 0;
         }
 
-        using var mutex = new Mutex(true, @"Local\TreeckoRemote.Agent." + Environment.UserName, out bool first);
+        string mutexName = @"Local\TreeckoRemote.Agent." + Environment.UserName;
+        string stopName = @"Local\TreeckoRemote.Agent.Stop." + Environment.UserName;
+        if (args.Contains("--stop")) return RequestStop(mutexName, stopName);
+
+        using var mutex = new Mutex(true, mutexName, out bool first);
         if (!first)
         {
             if (!headless) MessageBox.Show("Treecko Remote is already running. Look for its icon in the notification area.", "Treecko Remote");
             return 1;
         }
+
+        // Clean shutdown on request from "TreeckoRemote.Agent.exe --stop" (used by stop.bat).
+        // Created before the slow startup work, and it stays signaled until a listener is
+        // registered, so a request made while the agent is still starting is not lost.
+        using var stopSignal = new EventWaitHandle(false, EventResetMode.AutoReset, stopName);
 
         using var fileLogs = new FileLoggerProvider(paths.Logs);
         var monitors = new MonitorService();
@@ -100,6 +111,13 @@ public static class Program
         }
 #endif
 
+        RegisteredWaitHandle? stopWait = null;
+        void ListenForStop(Action exit) => stopWait = ThreadPool.RegisterWaitForSingleObject(stopSignal, (_, _) =>
+        {
+            log.LogInformation("Stop requested by another process.");
+            exit();
+        }, null, Timeout.Infinite, executeOnlyOnce: true);
+
         // Session watchdog: heartbeats and token expiry.
         using var watchdog = new System.Threading.Timer(_ => host.Sessions.CheckTimeouts(), null, 2000, 2000);
 
@@ -110,6 +128,7 @@ public static class Program
                 Console.WriteLine($"Treecko Remote agent listening on {url} (Ctrl+C to stop).");
                 if (!Directory.Exists(webRoot)) Console.WriteLine("Note: no mobile app files found at " + webRoot);
                 using var stop = new ManualResetEventSlim();
+                ListenForStop(stop.Set);
                 Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Set(); };
                 stop.Wait();
             }
@@ -118,15 +137,35 @@ public static class Program
                 Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TrayApplication(host, url));
+                var tray = new TrayApplication(host, url);
+                ListenForStop(tray.RequestExit);
+                Application.Run(tray);
             }
         }
         finally
         {
+            stopWait?.Unregister(null);
             host.Sessions.EndAll("The agent is shutting down.");
             app.StopAsync().GetAwaiter().GetResult();
             app.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
         return 0;
+    }
+
+    /// <summary>Signals a running agent to exit cleanly and waits for it to release its single-instance mutex.</summary>
+    private static int RequestStop(string mutexName, string stopName)
+    {
+        if (!EventWaitHandle.TryOpenExisting(stopName, out var signal)) { Console.WriteLine("Treecko Remote is not running."); return 3; }
+        using (signal) signal.Set();
+        if (!Mutex.TryOpenExisting(mutexName, out var running)) { Console.WriteLine("Treecko Remote stopped."); return 0; }
+        using (running)
+        {
+            bool stopped;
+            try { stopped = running.WaitOne(TimeSpan.FromSeconds(15)); }
+            catch (AbandonedMutexException) { stopped = true; } // the agent exited; that is what we wanted
+            if (stopped) { running.ReleaseMutex(); Console.WriteLine("Treecko Remote stopped."); return 0; }
+        }
+        Console.WriteLine("Treecko Remote did not stop within 15 seconds.");
+        return 4;
     }
 }
