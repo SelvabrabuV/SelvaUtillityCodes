@@ -1,0 +1,45 @@
+key: service-cloud
+name: "Service Cloud"
+topics: [service-cloud, experience-cloud]
+initial: "A support centre with 400 agents gets cases by e-mail, chat and phone. How do you route the work?"
+branches:
+  - {id: routing, level: 1, diff: 2, comp: cloud, kind: technical, min: 3, q: "Queue-based or skills-based routing: what decides it?", strong: ["Skill mix, volume, maintenance effort", "Capacity per channel"], weak: ["Skills-based is better"], then: "Nobody with the skill is online. What happens?"}
+  - {id: entitlements, level: 2, diff: 3, comp: cloud, kind: technical, min: 4, q: "Premium customers get a two-hour response. How do you measure and enforce it?", strong: ["Entitlement process, milestones, business hours", "Pauses while waiting for the customer"], weak: ["A formula field"], then: "The case moves to another time zone. What does the clock do?"}
+  - {id: email-loop, level: 4, diff: 4, comp: recovery, kind: technical, min: 4, q: "An auto-reply loop creates 5,000 cases overnight. How do you stop it, and prevent it?", strong: ["Detects auto-replies, threading, limits", "Clean-up plan"], weak: ["Delete the cases"], then: "How do you tell real cases apart?"}
+  - {id: peak, level: 5, diff: 4, comp: scalability, kind: technical, min: 4, q: "A product recall triples the volume. What breaks first in your design?", strong: ["Names a limit or process bottleneck", "Deflection, priorities, overflow"], weak: ["Nothing"], then: "What do you switch off first?"}
+  - {id: portal-access, level: 3, diff: 4, comp: security, kind: technical, min: 4, when: [portal, community, experience cloud, guest], q: "Customers see their cases in a portal. How do you make sure they see only theirs?", strong: ["Sharing sets or roles by licence", "Guest access closed", "Tested as a real external user"], weak: ["Filter in the component"], then: "A parent company wants to see its subsidiaries. Now?"}
+  - {id: own-service, level: 2, diff: 3, comp: ownership, kind: behavioral, min: 4, q: "What did you configure yourself in your last service project, and which metric improved?", strong: ["Own work plus a number"], weak: ["We implemented Omni-Channel"], then: "How was that measured?"}
+---
+key: fsc
+name: "Financial Services Cloud"
+topics: [fsc]
+initial: "A wealth manager wants one view of a household with accounts from two banking systems. How do you design it?"
+branches:
+  - {id: household, level: 1, diff: 3, comp: cloud, kind: technical, min: 4, verify: true, q: "How do you represent a household, its members and their accounts?", strong: ["Names the group and relationship model used", "Person account decision", "One person in two households"], weak: ["Parent account"], then: "A couple separates. What changes?"}
+  - {id: balances, level: 3, diff: 4, comp: integration, kind: technical, min: 4, q: "Balances change all day. Do you store them?", strong: ["Displays or refreshes on demand, stores with an as-of time", "Rollup effect"], weak: ["Sync every five minutes"], then: "A rollup runs on 50,000 households. What do you see?"}
+  - {id: compliant-sharing, level: 3, diff: 5, comp: security, kind: technical, min: 5, verify: true, q: "Two bankers serve the same client, but one must not see a specific deal. How?", strong: ["Compliant data sharing or an equivalent explicit model", "Audit of access", "Hierarchy does not open it up"], weak: ["Hide the field"], then: "Who may grant access?"}
+  - {id: kyc, level: 4, diff: 4, comp: solution, kind: technical, min: 4, q: "The KYC provider is down while a client is being onboarded. What happens?", strong: ["Onboarding pauses in a clear state, retry", "No activation without the check"], weak: ["Skip the check"], then: "The result arrives two days later. What picks it up?"}
+  - {id: own-fsc, level: 2, diff: 3, comp: ownership, kind: behavioral, min: 4, q: "Which FSC feature did you implement, and which did you decide against?", strong: ["Specific feature and reason"], weak: ["We used FSC"], then: "What did you find out about the data model too late?"}
+---
+key: fsl
+name: "Field Service"
+topics: [fsl]
+initial: "A utility has 600 technicians and same-day appointments. How do you set up scheduling?"
+branches:
+  - {id: model, level: 1, diff: 2, comp: cloud, kind: technical, min: 3, q: "How do work orders, service appointments and technicians relate?", strong: ["Work order, line, appointment, assigned resource", "Territories, skills, operating hours"], weak: ["A custom visit object"], then: "One job needs two technicians for two days. How?"}
+  - {id: policy, level: 3, diff: 4, comp: cloud, kind: technical, min: 4, q: "How do you balance travel time against meeting the promised window?", strong: ["Work rules versus objectives and weights", "Tested with real data"], weak: ["The optimizer decides"], then: "Dispatchers override it all the time. What does that tell you?"}
+  - {id: offline, level: 4, diff: 4, comp: recovery, kind: technical, min: 4, q: "A technician works offline all day, and dispatch changes the job meanwhile. What happens at sync?", strong: ["Conflict handling, what is primed offline", "Tells the technician"], weak: ["Last sync wins"], then: "Parts used were entered twice. How do you notice?"}
+  - {id: volume, level: 5, diff: 4, comp: scalability, kind: technical, min: 3, q: "Optimization takes longer than the night. What do you do?", strong: ["Smaller territories and horizons, staggered runs", "In-day optimization"], weak: ["More licences"], then: "Which limit did you hit?"}
+  - {id: own-fsl, level: 2, diff: 3, comp: ownership, kind: behavioral, min: 4, q: "What did you set up yourself in scheduling, and what did dispatchers dislike?", strong: ["Specific rule and change after feedback"], weak: ["Everything worked"], then: "What did you change?"}
+---
+key: voice
+name: "Salesforce Voice and telephony"
+topics: [voice, service-cloud]
+initial: "A contact centre moves from a legacy phone system to telephony inside Salesforce. What do you design first?"
+branches:
+  - {id: options, level: 1, diff: 3, comp: cloud, kind: technical, min: 4, verify: true, q: "Native voice, partner telephony or Open CTI: how do you choose?", strong: ["Existing contracts, regions, routing and transcription needs", "Licence and usage cost"], weak: ["Always Amazon Connect"], then: "The client keeps its carrier. What changes?"}
+  - {id: routing, level: 3, diff: 4, comp: cloud, kind: technical, min: 4, q: "How do calls and chats share an agent's capacity?", strong: ["One capacity model or a sync of presence between systems", "Which system makes the decision"], weak: ["Agents set their status in both"], then: "The two presence states disagree. Which one wins?"}
+  - {id: screen-pop, level: 2, diff: 3, comp: cloud, kind: technical, min: 3, q: "A call arrives from a number that belongs to three contacts. What does the agent see?", strong: ["Choice list, identification step", "No automatic link to the wrong person"], weak: ["The first match"], then: "What about withheld numbers?"}
+  - {id: outage, level: 4, diff: 4, comp: recovery, kind: technical, min: 4, q: "Salesforce is unavailable, but the phones work. How do agents continue?", strong: ["Fallback softphone and routing", "Call records completed later"], weak: ["They wait"], then: "How do those calls get into Salesforce afterwards?"}
+  - {id: recording, level: 3, diff: 4, comp: security, kind: technical, min: 3, q: "A customer reads out a card number. What happens to the recording and the transcript?", strong: ["Pause or redaction", "Retention and access rules"], weak: ["Agents are trained"], then: "How do you check that it works?"}
+  - {id: own-voice, level: 2, diff: 3, comp: ownership, kind: behavioral, min: 4, q: "Which part of the telephony integration did you build, and how did you test it with real calls?", strong: ["Component and test approach"], weak: ["The vendor did it"], then: "What failed on the first live day?"}

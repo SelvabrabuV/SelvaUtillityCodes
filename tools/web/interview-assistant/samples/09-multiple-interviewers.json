@@ -1,0 +1,60 @@
+{
+  "title": "Multiple interviewers",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "09-multiple-interviewers-1",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "Tell us about your access model.",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "09-multiple-interviewers-2",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "I designed private defaults with a role hierarchy and sharing rules for the partner teams.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "09-multiple-interviewers-3",
+      "speaker": "interviewer2",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "And how did the community users see their cases?",
+      "is_final": true,
+      "sequence": 3
+    },
+    {
+      "event_id": "09-multiple-interviewers-4",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:02:15.000Z",
+      "text": "I set up sharing sets on the account for the community users, and I tested it with a real external login.",
+      "is_final": true,
+      "sequence": 4
+    },
+    {
+      "event_id": "09-multiple-interviewers-5",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:00.000Z",
+      "text": "Thanks. Which part was the hardest?",
+      "is_final": true,
+      "sequence": 5
+    },
+    {
+      "event_id": "09-multiple-interviewers-6",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:45.000Z",
+      "text": "Finding out why a user could see a record. It was implicit sharing from the child case, I checked the share table for the row cause.",
+      "is_final": true,
+      "sequence": 6
+    }
+  ]
+}

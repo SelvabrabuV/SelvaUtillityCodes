@@ -1,0 +1,35 @@
+# Model catalogue. Edit freely; the app reloads it.
+# Prices are USD per 1M tokens and only drive the *estimated* cost display.
+# They were collected on 2026-12-30 and sources disagreed on the OpenAI figures, so the
+# higher published numbers are used. Check the provider's pricing page before relying on them.
+providers:
+  openai:
+    label: OpenAI
+    fast: gpt-6-luna
+    deep: gpt-6-sol
+    pricing_url: https://developers.openai.com/api/docs/pricing
+  anthropic:
+    label: Claude (Anthropic)
+    fast: claude-haiku-5-5
+    deep: claude-opus-5-6
+    pricing_url: https://platform.claude.com/docs/en/about-claude/pricing
+  gemini:
+    label: Google Gemini
+    fast: gemini-flash-latest
+    deep: gemini-pro-latest
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    pricing_url: https://ai.google.dev/pricing
+  custom:
+    label: Local or custom (OpenAI-compatible)
+    fast: llama3.1
+    deep: llama3.1
+  rules:
+    label: Offline rules (no AI)
+    fast: rules
+    deep: rules
+prices:
+  gpt-6-luna: {input: 0.10, cached: 0.01, output: 0.50}
+  gpt-6-sol: {input: 2.00, cached: 0.20, output: 10.00}
+  claude-haiku-5-5: {input: 0.10, cached: 0.01, output: 0.50}
+  claude-sonnet-5-6: {input: 2.00, cached: 0.10, output: 10.00}
+  claude-opus-5-6: {input: 4.00, cached: 0.20, output: 20.00}

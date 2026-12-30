@@ -1,0 +1,22 @@
+id: interview-assistant
+name: Interview Assistant
+platform: web
+technologies:
+  - python
+  - fastapi
+  - sqlite
+  - react
+  - typescript
+  - vite
+  - tailwind
+status: building
+summary: >
+  Interview assistant for Salesforce interviewers. Follows a live transcript on this
+  computer, suggests the next questions, tracks claims and evidence, and prepares the assessment.
+entry: src/backend/interview_assistant/main.py
+run: start.bat (stop.bat to stop); then http://127.0.0.1:4140
+requires:
+  - Windows 10 or 11
+  - Python 3.11 or newer
+  - Node.js 20.19 or newer (to build the frontend)
+  - An OpenAI, Claude or Gemini API key, or a local model server, for AI suggestions (optional)

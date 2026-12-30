@@ -1,0 +1,78 @@
+{
+  "title": "Candidate who changes project context",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "04-changed-project-context-1",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "How did you send changes out of Salesforce?",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "04-changed-project-context-2",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "We implemented Change Data Capture for the outbound integration to the ERP.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "04-changed-project-context-3",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "How many events did you get a day?",
+      "is_final": true,
+      "sequence": 3
+    },
+    {
+      "event_id": "04-changed-project-context-4",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:02:15.000Z",
+      "text": "Around forty thousand a day, mostly account updates from the sales team.",
+      "is_final": true,
+      "sequence": 4
+    },
+    {
+      "event_id": "04-changed-project-context-5",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:00.000Z",
+      "text": "What did you do about the event retention?",
+      "is_final": true,
+      "sequence": 5
+    },
+    {
+      "event_id": "04-changed-project-context-6",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:45.000Z",
+      "text": "We never used Change Data Capture because it did not support our requirement for custom payloads.",
+      "is_final": true,
+      "sequence": 6
+    },
+    {
+      "event_id": "04-changed-project-context-7",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:04:30.000Z",
+      "text": "Were those two different projects?",
+      "is_final": true,
+      "sequence": 7
+    },
+    {
+      "event_id": "04-changed-project-context-8",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:05:15.000Z",
+      "text": "Yes, sorry, the first was a different project for a retail client. The second was the insurance client, there we used platform events.",
+      "is_final": true,
+      "sequence": 8
+    }
+  ]
+}

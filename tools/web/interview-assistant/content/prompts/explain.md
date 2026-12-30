@@ -1,0 +1,2 @@
+Task: explain to the interviewer whether the statement in <request> is technically right, and why.
+Base platform facts on the documents in <data> where possible and list those in `sources` by document id with an exact quote. If the documents do not settle it, say so in `uncertainty` and set verified to false; you may still explain from general knowledge, labelled as such. Do not name documents that were not given to you. Mention valid circumstances in which the statement would be right.

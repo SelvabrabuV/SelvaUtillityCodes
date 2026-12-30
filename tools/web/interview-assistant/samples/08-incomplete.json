@@ -1,0 +1,33 @@
+{
+  "title": "Incomplete interview",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "08-incomplete-1",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "Please introduce yourself and your last project.",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "08-incomplete-2",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "I worked as a developer on a Service Cloud project and I configured Omni-Channel routing for two hundred agents.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "08-incomplete-3",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "I have to stop here, there is a problem with the line. We will reschedule.",
+      "is_final": true,
+      "sequence": 3
+    }
+  ]
+}

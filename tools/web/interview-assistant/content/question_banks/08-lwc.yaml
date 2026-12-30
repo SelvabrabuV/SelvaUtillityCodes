@@ -1,0 +1,12 @@
+key: lwc
+name: "Lightning Web Components"
+topics: [lwc]
+initial: "Build a page where users edit 200 order lines and save them together. How do you structure the components?"
+branches:
+  - {id: wire-imperative, level: 1, diff: 2, comp: platform, kind: technical, min: 3, q: "Where do you use wire here, and where an imperative call?", strong: ["Wire for reactive reads, imperative for saves and control", "Refresh after save"], weak: ["Always wire"], then: "The data on screen is old after the save. Why?"}
+  - {id: communication, level: 2, diff: 2, comp: platform, kind: technical, min: 3, q: "How do a child, its parent and an unrelated component on the page exchange data?", strong: ["Properties down, events up, message service across"], weak: ["Global variables"], then: "When does an event need to be composed?"}
+  - {id: performance, level: 3, diff: 4, comp: scalability, kind: technical, min: 4, q: "The page takes eight seconds with 200 rows. How do you find out why?", strong: ["Measures server and rendering separately", "Fewer calls, paging, keyed lists, no work in getters"], weak: ["Use caching"], then: "What did you see in the browser profiler?"}
+  - {id: partial-save, level: 4, diff: 4, comp: recovery, kind: technical, min: 4, q: "Three of 200 rows fail to save. What does the user see?", strong: ["Row-level errors, keeps edits", "Decides on partial success with the business"], weak: ["A toast with the error"], then: "Another user changed one of the rows meanwhile. Then?"}
+  - {id: security, level: 3, diff: 3, comp: security, kind: technical, min: 3, q: "A user calls your Apex method directly with another record's ID. What protects you?", strong: ["Server-side checks for sharing and fields", "Hiding buttons is not security"], weak: ["The button is hidden"], then: "How do you test it?"}
+  - {id: testing, level: 2, diff: 3, comp: devops, kind: technical, min: 3, q: "What do you cover with Jest, and what not?", strong: ["Logic and events with mocked wires", "Integration checked elsewhere"], weak: ["We test manually"], then: "Does it run in your pipeline?"}
+  - {id: own-component, level: 2, diff: 3, comp: ownership, kind: behavioral, min: 4, q: "Describe the most complex component you wrote yourself. What would you change now?", strong: ["Structure, trade-off, honest critique"], weak: ["A data table"], then: "Who maintains it today?"}

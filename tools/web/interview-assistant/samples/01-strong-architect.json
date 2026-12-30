@@ -1,0 +1,78 @@
+{
+  "title": "Strong Salesforce architect",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "01-strong-architect-1",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "Salesforce and SAP both maintain customers. How would you design the sync?",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "01-strong-architect-2",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "On my last programme I designed exactly that. SAP owned payment terms and credit limit, Salesforce owned the sales attributes, and we agreed ownership per field with both business teams before writing any code.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "01-strong-architect-3",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "How did you stop the updates from looping?",
+      "is_final": true,
+      "sequence": 3
+    },
+    {
+      "event_id": "01-strong-architect-4",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:02:15.000Z",
+      "text": "I used Change Data Capture for outbound and checked the change origin in the event header, so changes made by the integration user were dropped. MuleSoft also compared a hash of the mapped fields before calling SAP.",
+      "is_final": true,
+      "sequence": 4
+    },
+    {
+      "event_id": "01-strong-architect-5",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:00.000Z",
+      "text": "MuleSoft times out after SAP created the customer. What happens on retry?",
+      "is_final": true,
+      "sequence": 5
+    },
+    {
+      "event_id": "01-strong-architect-6",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:45.000Z",
+      "text": "Every request carried our Salesforce account ID as an idempotency key. The SAP side looked it up first and returned the existing number, so a retry was safe. We found that need in UAT when we got 14 duplicate customers.",
+      "is_final": true,
+      "sequence": 6
+    },
+    {
+      "event_id": "01-strong-architect-7",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:04:30.000Z",
+      "text": "How did you know the systems agreed later on?",
+      "is_final": true,
+      "sequence": 7
+    },
+    {
+      "event_id": "01-strong-architect-8",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:05:15.000Z",
+      "text": "I built a nightly reconciliation that compared counts and a hash per customer. In the first month we had 0.3 percent mismatches, nearly all from a manual job in SAP.",
+      "is_final": true,
+      "sequence": 8
+    }
+  ]
+}
