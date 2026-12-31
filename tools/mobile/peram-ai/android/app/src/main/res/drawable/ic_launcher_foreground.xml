@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A price tag with the rupee sign -->
+    <path android:fillColor="#FFFFFF" android:pathData="M34,30h26l18,18a5,5 0 0 1 0,7L57,76a5,5 0 0 1 -7,0L30,56V34a4,4 0 0 1 4,-4z" />
+    <path android:strokeColor="#0B5D4E" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M42,40h17M42,46h17M42,40h5c8,0 8,12 0,12h-4l12,12" />
+</vector>

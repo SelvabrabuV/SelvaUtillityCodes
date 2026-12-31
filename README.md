@@ -9,6 +9,7 @@ Agents (Grok, Claude, Codex) follow [AGENTS.md](AGENTS.md).
 | Tool | Platform | Tech | Status | Folder |
 | --- | --- | --- | --- | --- |
 | Read Folders to Excel | desktop | VBScript, Excel | usable | [tools/desktop/read-folders-to-excel](tools/desktop/read-folders-to-excel) |
+| Peram AI | mobile | Kotlin, Compose, Python, FastAPI | building | [tools/mobile/peram-ai](tools/mobile/peram-ai) |
 
 ## Layout
 
