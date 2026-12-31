@@ -1,0 +1,2 @@
+Task: update the running summary of the interview. You get the previous summary and the lines that follow it.
+Write at most 350 words covering: projects discussed and the candidate's stated role in each, designs described and decisions made with their reasons, points answered well, points left open, corrections the candidate made. Keep line numbers for important statements, like (#41). Keep earlier facts unless they were corrected. Do not judge the person.

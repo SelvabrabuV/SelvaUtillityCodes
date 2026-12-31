@@ -1,0 +1,56 @@
+# Role profiles. Weights are relative; competencies left out have weight 0.
+# These load on first run. Edits made in the app are kept there and win over this file.
+salesforce-developer:
+  name: Salesforce Developer
+  description: Builds well-tested features from a given design.
+  expectations: [Writes bulk-safe Apex and LWC, Knows governor limits and order of execution, Writes meaningful tests, Can explain their own code]
+  weights: {platform: 5, integration: 2, security: 2, data: 1, scalability: 2, recovery: 2, devops: 2, ownership: 2, communication: 1}
+  question_banks: [apex, lwc, devops]
+senior-developer:
+  name: Senior Developer
+  description: Designs and delivers complex components and reviews others' work.
+  expectations: [Chooses between Flow and Apex with reasons, Designs asynchronous processing, Debugs production problems, Reviews code]
+  weights: {platform: 5, solution: 2, integration: 3, security: 2, data: 2, scalability: 3, recovery: 3, devops: 2, ownership: 3, communication: 1, leadership: 1}
+  question_banks: [apex, lwc, sap-bidirectional, devops, security]
+senior-consultant:
+  name: Senior Consultant
+  description: Turns requirements into configured and coded solutions with the client.
+  expectations: [Runs requirement sessions, Prefers standard features where they fit, Explains options to business users, Delivers independently]
+  weights: {platform: 4, solution: 3, integration: 2, security: 2, data: 2, scalability: 1, recovery: 2, cloud: 3, devops: 1, discovery: 3, ownership: 3, communication: 3, leadership: 1}
+  question_banks: [service-cloud, solution-architect, apex, security]
+technical-lead:
+  name: Technical Lead
+  description: Owns technical delivery of a team.
+  expectations: [Owns design and code quality, Plans releases, Handles production incidents, Mentors developers]
+  weights: {platform: 4, solution: 3, integration: 3, security: 2, data: 2, scalability: 3, recovery: 3, cloud: 1, devops: 3, discovery: 2, ownership: 4, communication: 2, leadership: 3}
+  question_banks: [sap-bidirectional, apex, devops, data-migration, security]
+technical-architect:
+  name: Technical Architect
+  description: Owns the technical architecture across systems.
+  expectations: [Defines system of record and ownership per field, Designs for failure and recovery, Handles large volumes and sharing at scale, Defends trade-offs]
+  weights: {platform: 3, solution: 4, integration: 5, security: 4, data: 4, scalability: 4, recovery: 5, cloud: 2, devops: 2, discovery: 2, ownership: 4, communication: 2, leadership: 2}
+  question_banks: [sap-bidirectional, data-migration, security, data-cloud, apex, devops]
+solution-architect:
+  name: Solution Architect
+  description: Owns the end-to-end solution from discovery to delivery.
+  expectations: [Leads discovery and estimation, Maps requirements to products and licences, Weighs build versus buy, Aligns stakeholders]
+  weights: {platform: 3, solution: 5, integration: 3, security: 3, data: 3, scalability: 2, recovery: 2, cloud: 3, devops: 1, discovery: 5, ownership: 4, communication: 4, leadership: 4}
+  question_banks: [solution-architect, sap-bidirectional, service-cloud, security]
+integration-architect:
+  name: Integration Architect
+  description: Owns integration strategy and patterns.
+  expectations: [Chooses patterns from requirements, Designs idempotent and ordered processing, Plans monitoring and reconciliation, Secures interfaces]
+  weights: {platform: 2, solution: 3, integration: 6, security: 4, data: 3, scalability: 4, recovery: 6, devops: 2, discovery: 1, ownership: 4, communication: 2, leadership: 1}
+  question_banks: [sap-bidirectional, data-cloud, data-migration, security]
+health-cloud-architect:
+  name: Health Cloud Architect
+  description: Designs patient and clinical solutions on Health Cloud.
+  expectations: [Knows the Health Cloud data model, Maps FHIR resources, Handles consent and patient identity, Plans for EHR downtime]
+  weights: {platform: 3, solution: 4, integration: 5, security: 5, data: 4, scalability: 2, recovery: 3, cloud: 6, devops: 1, discovery: 2, ownership: 4, communication: 2, leadership: 1}
+  question_banks: [health-cloud, sap-bidirectional, security, data-migration]
+agentforce-architect:
+  name: Agentforce Architect
+  description: Designs grounded AI agents and their data foundation.
+  expectations: [Designs retrieval and grounding, Enforces permissions in answers, Plans evaluation and observability, Controls consumption]
+  weights: {platform: 3, solution: 4, integration: 3, security: 5, data: 5, scalability: 2, recovery: 3, cloud: 6, devops: 2, discovery: 2, ownership: 4, communication: 2, leadership: 1}
+  question_banks: [agentforce-knowledge, data-cloud, service-cloud, security]

@@ -1,0 +1,13 @@
+Asha Example
+Salesforce Architect. 12 years of IT experience, 8 years of Salesforce experience.
+Email: asha@example.com  Phone: +91 98765 43210
+Certifications: Salesforce Certified Platform Developer II, Salesforce Certified Sharing and Visibility Architect
+
+Project: Customer hub for a manufacturer
+Role: Integration lead
+Designed the customer sync between Salesforce and SAP with MuleSoft and Change Data Capture.
+Around 40,000 updates a day.
+
+Project: Service platform for an insurer
+Role: Senior developer
+Built LWC pages and Omni-Channel routing for 300 agents.

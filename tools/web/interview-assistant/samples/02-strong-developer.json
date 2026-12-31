@@ -1,0 +1,60 @@
+{
+  "title": "Strong developer with limited architecture experience",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "02-strong-developer-1",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "How do you handle an update of 10,000 order lines?",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "02-strong-developer-2",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "I implemented that with a Queueable that processes chunks of 2,000 and chains itself. I bulkified the trigger and moved the SOQL query out of the loop, because we hit the CPU time limit.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "02-strong-developer-3",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "Which system should own the order data if there is an ERP?",
+      "is_final": true,
+      "sequence": 3
+    },
+    {
+      "event_id": "02-strong-developer-4",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:02:15.000Z",
+      "text": "That was decided by our architect. I only built the Apex part, so I have not made that kind of decision myself.",
+      "is_final": true,
+      "sequence": 4
+    },
+    {
+      "event_id": "02-strong-developer-5",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:00.000Z",
+      "text": "What would you consider if you had to decide?",
+      "is_final": true,
+      "sequence": 5
+    },
+    {
+      "event_id": "02-strong-developer-6",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:03:45.000Z",
+      "text": "Probably where the order is entered first. I would need help on the retry and reconciliation part, I have not designed that.",
+      "is_final": true,
+      "sequence": 6
+    }
+  ]
+}

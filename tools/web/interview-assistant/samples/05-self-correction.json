@@ -1,0 +1,42 @@
+{
+  "title": "Candidate who corrects an earlier statement",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "05-self-correction-1",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "How did you process the nightly load?",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "05-self-correction-2",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "We used Batch Apex every night to load the pricing data into Salesforce.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "05-self-correction-3",
+      "speaker": "interviewer",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "What was the batch size?",
+      "is_final": true,
+      "sequence": 3
+    },
+    {
+      "event_id": "05-self-correction-4",
+      "speaker": "candidate",
+      "speaker_label": "",
+      "timestamp": "2026-12-01T10:02:15.000Z",
+      "text": "Let me correct that, actually it was a Bulk API load. We did not use Batch Apex for the pricing data, only for the archive job.",
+      "is_final": true,
+      "sequence": 4
+    }
+  ]
+}

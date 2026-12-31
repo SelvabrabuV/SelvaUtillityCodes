@@ -1,0 +1,42 @@
+{
+  "title": "Incorrect speaker identification",
+  "note": "Synthetic. No real person or client.",
+  "events": [
+    {
+      "event_id": "10-wrong-speakers-1",
+      "speaker": "unknown",
+      "speaker_label": "Speaker 1",
+      "timestamp": "2026-12-01T10:00:00.000Z",
+      "text": "How did you deploy your changes?",
+      "is_final": true,
+      "sequence": 1
+    },
+    {
+      "event_id": "10-wrong-speakers-2",
+      "speaker": "unknown",
+      "speaker_label": "Speaker 2",
+      "timestamp": "2026-12-01T10:00:45.000Z",
+      "text": "I set up the pipeline with Git and Copado, and I wrote the validation step that runs the Apex tests on each pull request.",
+      "is_final": true,
+      "sequence": 2
+    },
+    {
+      "event_id": "10-wrong-speakers-3",
+      "speaker": "unknown",
+      "speaker_label": "Speaker 1",
+      "timestamp": "2026-12-01T10:01:30.000Z",
+      "text": "What did you do when a release failed?",
+      "is_final": true,
+      "sequence": 3
+    },
+    {
+      "event_id": "10-wrong-speakers-4",
+      "speaker": "unknown",
+      "speaker_label": "Speaker 2",
+      "timestamp": "2026-12-01T10:02:15.000Z",
+      "text": "We deployed the previous version from the tag. I kept a feature switch for the new pricing, so we only turned it off that morning.",
+      "is_final": true,
+      "sequence": 4
+    }
+  ]
+}

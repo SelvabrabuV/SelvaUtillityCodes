@@ -1,0 +1,48 @@
+# category core = the weighted architect assessment.
+# category skill = extra rows that match the SFDC Assessment Matrix workbook. They are
+# rated separately and only count toward the weighted result if a role gives them a weight.
+core:
+  platform: [Salesforce platform knowledge, "Declarative and programmatic platform capability, limits and order of execution"]
+  solution: [Solution architecture, "Shapes a coherent solution, weighs alternatives, explains trade-offs"]
+  integration: [Integration architecture, "Patterns, system of record, idempotency, ordering, security of interfaces"]
+  security: [Security and sharing, "Access model, authentication, secure coding, data protection"]
+  data: [Data architecture, "Data modelling, migration, quality, lifecycle"]
+  scalability: [Scalability and performance, "Large volumes, skew, query selectivity, concurrency"]
+  recovery: [Error handling and recovery, "Failure detection, retry, replay, reconciliation, rollback"]
+  cloud: [Salesforce cloud specialization, "Depth in the clouds the role needs, including data model and licensing"]
+  devops: [DevOps and deployment, "Source control, environments, automated delivery, release and rollback"]
+  discovery: [Discovery and estimation, "Requirements discovery, fit-gap, licensing, estimation"]
+  ownership: [Project ownership, "Personal contribution, decisions made, production responsibility"]
+  communication: [Technical communication, "Explains designs clearly at the right level. Never rate accent or grammar"]
+  leadership: [Leadership and mentoring, "Leads teams, handles stakeholders, grows people"]
+skill:
+  skill-sales-cloud: Sales Cloud
+  skill-service-cloud: Service Cloud
+  skill-experience-cloud: Experience Cloud (Community)
+  skill-marketing-cloud: Marketing Cloud
+  skill-commerce-cloud: Commerce Cloud
+  skill-cpq: CPQ
+  skill-billing: Billing
+  skill-fsc: Financial Services Cloud
+  skill-field-service: Field Service
+  skill-health-cloud: Health Cloud
+  skill-chat: Chat / Live Agent
+  skill-cti: CTI / Voice
+  skill-einstein: Einstein / Agentforce
+  skill-mulesoft: MuleSoft
+  skill-tableau: Tableau
+  skill-integrations: Integrations
+  skill-aura: Lightning Components (Aura)
+  skill-lwc: LWC
+  skill-uiux: UI/UX
+  skill-visualforce: Visualforce
+  skill-apex: Apex
+  skill-batch-apex: Batch Apex
+  skill-data-migration: Data migration and tools
+  skill-devops-tools: DevOps tools
+  skill-code-migration: Code migration
+  skill-release-management: Release management
+  skill-clear-thinking: Clear thinking
+  skill-problem-solving: Problem solving
+  skill-team-spirit: Team spirit
+  skill-team-management: Team management
