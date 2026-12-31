@@ -1,0 +1,260 @@
+{
+  "version": "rules-1.0.0",
+  "families": [
+    {
+      "id": "car_accessories", "name": "Car accessories", "fittingBundle": true, "askTerms": ["fitting", "tax"], "defaultUnit": "set",
+      "words": ["seat cover", "seat covers", "car seat", "floor mat", "floor mats", "car mat", "steering cover", "dash cam", "dashcam", "car stereo", "mud flap", "roof rail", "body cover", "car accessories", "சீட் கவர்", "சீட்கவர்", "கார்", "brezza", "swift", "creta", "nexon", "baleno", "innova"],
+      "fields": [
+        { "key": "item", "label": "Kind of accessory", "impact": 5,
+          "options": [
+            { "value": "seat_cover", "label": { "en": "Seat covers", "ta": "சீட் கவர்" }, "words": ["seat cover", "seat covers", "சீட் கவர்", "சீட்கவர்"], "search": "seat cover" },
+            { "value": "floor_mat", "label": { "en": "Floor mats", "ta": "தரை மேட்" }, "words": ["floor mat", "floor mats", "car mat", "car mats"], "search": "floor mats" },
+            { "value": "other", "label": { "en": "Something else", "ta": "வேறு" }, "words": ["steering cover", "dash cam", "dashcam", "car stereo", "mud flap", "body cover"] }
+          ],
+          "ask": { "en": "What kind of accessory is it?", "ta": "இது என்ன வகை பொருள்?" },
+          "show": { "en": "Read the name printed on the front of the pack.", "ta": "பேக்கின் முன்பக்கத்தில் உள்ள பெயரைப் பாருங்கள்." },
+          "seller": { "en": "What exactly is this item?", "ta": "இது என்ன பொருள்?", "tl": "Idhu enna item?" } },
+        { "key": "coverage", "label": "What the price covers", "impact": 5, "onlyIf": { "item": ["seat_cover", "floor_mat"] },
+          "options": [
+            { "value": "full_set", "label": { "en": "Front and back, full set", "ta": "முன், பின் முழு செட்" }, "words": ["full set", "complete set", "front and back", "front & rear", "front and rear"], "search": "full set" },
+            { "value": "front_pair", "label": { "en": "Front pair only", "ta": "முன் ஜோடி மட்டும்" }, "words": ["front pair", "front only", "front seats only", "pair of front"], "search": "front pair" },
+            { "value": "single", "label": { "en": "One piece", "ta": "ஒன்று மட்டும்" }, "words": ["single seat", "one seat"] }
+          ],
+          "ask": { "en": "Does the price cover the front and back seats, or only the front?", "ta": "விலை முன், பின் இரண்டுக்குமா, முன்னுக்கு மட்டுமா?" },
+          "show": { "en": "Count the pieces in the pack. A full set has pieces for the front seats, the back seat and the headrests.", "ta": "பேக்கில் உள்ள துண்டுகளை எண்ணுங்கள். முழு செட்டில் முன், பின், தலையணை கவர்கள் இருக்கும்." },
+          "seller": { "en": "Is this for the front and back seats together?", "ta": "முன் சீட்டுக்கும் பின் சீட்டுக்கும் சேர்த்தா?", "tl": "Mun seat, pin seat rendukkum serthaa?" } },
+        { "key": "seat_rows", "label": "Seats in the vehicle", "impact": 4, "onlyIf": { "item": ["seat_cover", "floor_mat"] },
+          "options": [
+            { "value": "5", "label": { "en": "5 seats", "ta": "5 சீட்" }, "words": ["5 seater", "5-seater", "five seater"] },
+            { "value": "7", "label": { "en": "7 seats", "ta": "7 சீட்" }, "words": ["7 seater", "7-seater", "seven seater"], "search": "7 seater" }
+          ],
+          "ask": { "en": "How many seats does your car have?", "ta": "உங்கள் காரில் எத்தனை சீட்?" },
+          "show": { "en": "Count the seat belts in your car.", "ta": "காரில் உள்ள சீட் பெல்ட்டுகளை எண்ணுங்கள்." },
+          "seller": { "en": "Is this set for a 5 seater?", "ta": "இது 5 சீட்டருக்கான செட்டா?", "tl": "Idhu 5 seater-kaana set-aa?" } },
+        { "key": "fit", "label": "Made for your vehicle or universal", "impact": 4, "onlyIf": { "item": ["seat_cover", "floor_mat"] },
+          "options": [
+            { "value": "vehicle_specific", "label": { "en": "Made for my car model", "ta": "என் கார் மாடலுக்கானது" }, "words": ["custom fit", "vehicle specific", "model specific"], "search": "custom fit" },
+            { "value": "universal", "label": { "en": "Universal", "ta": "எல்லா காருக்கும்" }, "words": ["universal", "universal fit"], "search": "universal" }
+          ],
+          "ask": { "en": "Does the pack name your car model, or say universal?", "ta": "பேக்கில் உங்கள் கார் மாடல் உள்ளதா, 'Universal' என்று உள்ளதா?" },
+          "show": { "en": "Photograph the sticker on the pack where the car model or the word Universal is printed.", "ta": "கார் மாடல் அல்லது Universal என்று உள்ள ஸ்டிக்கரைப் படம் எடுங்கள்." },
+          "seller": { "en": "Is this made for my car model, or universal?", "ta": "இது என் கார் மாடலுக்கே செஞ்சதா, எல்லா காருக்கும் பொதுவா?", "tl": "Idhu en car model-kaa, illa universal-aa?" } },
+        { "key": "vehicle", "label": "Vehicle and year", "impact": 4, "onlyIf": { "fit": ["vehicle_specific"] }, "hint": "Vitara Brezza 2021",
+          "ask": { "en": "Which vehicle and year is it for?", "ta": "எந்த கார், எந்த ஆண்டு?" },
+          "show": { "en": "The year is on your registration certificate.", "ta": "ஆண்டு உங்கள் RC புத்தகத்தில் இருக்கும்." },
+          "seller": { "en": "Will this fit my model and year?", "ta": "என் கார் மாடலுக்கும் ஆண்டுக்கும் இது பொருந்துமா?", "tl": "En car model, year-ku idhu fit aaguma?" } },
+        { "key": "material", "label": "Documented material", "impact": 5, "spokenOk": false, "onlyIf": { "item": ["seat_cover", "floor_mat"] },
+          "options": [
+            { "value": "pu_leather", "label": { "en": "PU, faux or art leather", "ta": "PU / ஆர்ட் லெதர்" }, "words": ["pu leather", "pu leatherette", "faux leather", "art leather", "artificial leather", "leatherette", "synthetic leather"], "search": "PU leather" },
+            { "value": "pvc", "label": { "en": "PVC, rexine or vinyl", "ta": "PVC / ரெக்சின்" }, "words": ["pvc", "rexine", "vinyl"], "search": "PVC" },
+            { "value": "genuine_leather", "label": { "en": "Genuine leather", "ta": "அசல் தோல்" }, "words": ["genuine leather", "real leather", "nappa leather", "cowhide"], "search": "genuine leather" },
+            { "value": "fabric", "label": { "en": "Fabric", "ta": "துணி" }, "words": ["fabric", "cotton", "polyester", "jute"], "search": "fabric" },
+            { "value": "rubber", "label": { "en": "Rubber or TPE", "ta": "ரப்பர்" }, "words": ["rubber", "tpe"], "search": "rubber" }
+          ],
+          "ask": { "en": "What material does the label or bill state?", "ta": "லேபிளில் அல்லது பில்லில் என்ன மெட்டீரியல் என்று உள்ளது?" },
+          "show": { "en": "Photograph the material label on the pack or the tag sewn on the inside. If there is none, ask the seller to write the material on the bill.", "ta": "பேக்கில் உள்ள மெட்டீரியல் லேபிளை அல்லது உள்பக்க டேக்கைப் படம் எடுங்கள். இல்லையென்றால் பில்லில் எழுதச் சொல்லுங்கள்." },
+          "seller": { "en": "Can you write the material and brand on the bill?", "ta": "மெட்டீரியல், பிராண்ட் ரெண்டையும் பில்லில் எழுதித் தருவீங்களா?", "tl": "Material, brand rendum bill-la ezhudhi tharuveengala?" } },
+        { "key": "warranty", "label": "Written warranty", "match": "IF_KNOWN", "impact": 2, "spokenOk": false,
+          "options": [
+            { "value": "brand", "label": { "en": "Brand warranty", "ta": "பிராண்ட் வாரண்டி" } },
+            { "value": "shop", "label": { "en": "Shop warranty", "ta": "கடை வாரண்டி" } },
+            { "value": "none", "label": { "en": "None", "ta": "இல்லை" } }
+          ],
+          "ask": { "en": "Is there a written warranty?", "ta": "எழுத்துப்பூர்வ வாரண்டி உள்ளதா?" },
+          "show": { "en": "Look for a warranty card inside the pack.", "ta": "பேக்கினுள் வாரண்டி கார்டு உள்ளதா என்று பாருங்கள்." },
+          "seller": { "en": "Can you write the material and warranty on the bill?", "ta": "மெட்டீரியலும் வாரண்டியும் பில்லில் எழுதித் தருவீங்களா?", "tl": "Material-um warranty-um bill-la ezhudhi tharuveengala?" } }
+      ]
+    },
+    {
+      "id": "furniture", "name": "Furniture", "askTerms": ["delivery", "tax"],
+      "words": ["table", "chair", "chairs", "sofa", "cot", "bed", "wardrobe", "almirah", "bureau", "bench", "shelf", "bookshelf", "dining", "மேசை", "நாற்காலி", "கட்டில்", "பீரோ", "சோபா", "mesai", "naarkaali", "kattil"],
+      "fields": [
+        { "key": "piece", "label": "Kind of furniture", "impact": 4,
+          "options": [
+            { "value": "table", "label": { "en": "Table", "ta": "மேசை" }, "words": ["table", "மேசை", "mesai"], "search": "table" },
+            { "value": "chair", "label": { "en": "Chair", "ta": "நாற்காலி" }, "words": ["chair", "chairs", "நாற்காலி", "naarkaali"], "search": "chair" },
+            { "value": "bed", "label": { "en": "Bed or cot", "ta": "கட்டில்" }, "words": ["bed", "cot", "கட்டில்", "kattil"], "search": "bed" },
+            { "value": "storage", "label": { "en": "Wardrobe or shelf", "ta": "அலமாரி / பீரோ" }, "words": ["wardrobe", "almirah", "bureau", "shelf", "bookshelf", "பீரோ"], "search": "wardrobe" },
+            { "value": "sofa", "label": { "en": "Sofa", "ta": "சோபா" }, "words": ["sofa", "சோபா"], "search": "sofa" }
+          ],
+          "ask": { "en": "Which piece of furniture is it?", "ta": "எந்த மரச்சாமான்?" },
+          "show": { "en": "Pick the main piece the price is for.", "ta": "விலை சொல்லப்பட்ட முக்கிய பொருளைத் தேர்ந்தெடுங்கள்." },
+          "seller": { "en": "What exactly is this price for?", "ta": "இந்த விலை எதுக்கு?", "tl": "Indha vilai edhukku?" } },
+        { "key": "coverage", "label": "Alone or with a set", "impact": 5,
+          "options": [
+            { "value": "alone", "label": { "en": "This piece alone", "ta": "இது மட்டும்" }, "words": ["table only", "without chairs", "without storage"] },
+            { "value": "set", "label": { "en": "Complete set", "ta": "முழு செட்" }, "words": ["dining set", "with chairs", "table set", "sofa set"], "search": "set" }
+          ],
+          "ask": { "en": "Is the price for this piece alone or the whole set?", "ta": "விலை இதுக்கு மட்டுமா, முழு செட்டுக்கா?" },
+          "show": { "en": "Point at each piece and check whether it is in the price.", "ta": "ஒவ்வொரு பொருளையும் காட்டி விலையில் உண்டா என்று கேளுங்கள்." },
+          "seller": { "en": "Is this price for the table alone or with the chairs?", "ta": "இந்த விலை இதுக்கு மட்டுமா, செட்டுக்கா?", "tl": "Indha vilai idhukku mattuma, set-ukka?" } },
+        { "key": "material", "label": "Main material", "impact": 5, "spokenOk": false,
+          "options": [
+            { "value": "solid_wood", "label": { "en": "Solid wood, written on the quote", "ta": "முழு மரம் (பில்லில்)" }, "words": ["solid wood", "sheesham", "teak wood", "teakwood", "rosewood"], "search": "solid wood" },
+            { "value": "veneer", "label": { "en": "Veneer or plywood", "ta": "வெனீர் / பிளைவுட்" }, "words": ["veneer", "plywood"], "search": "plywood" },
+            { "value": "board", "label": { "en": "Particle board or MDF", "ta": "பார்ட்டிகிள் போர்டு / MDF" }, "words": ["particle board", "engineered wood", "mdf"], "search": "engineered wood" },
+            { "value": "metal", "label": { "en": "Metal", "ta": "இரும்பு / ஸ்டீல்" }, "words": ["steel", "metal", "iron"], "search": "steel" },
+            { "value": "plastic", "label": { "en": "Plastic", "ta": "பிளாஸ்டிக்" }, "words": ["plastic"], "search": "plastic" }
+          ],
+          "ask": { "en": "What material will the seller write on the quote?", "ta": "கடைக்காரர் பில்லில் என்ன மரம் என்று எழுதுவார்?" },
+          "show": { "en": "Photograph the underside and a raw edge. Thin layers at the edge mean board or ply, but only a written quote settles it.", "ta": "அடிப்பக்கத்தையும் ஓரத்தையும் படம் எடுங்கள். ஓரத்தில் அடுக்குகள் தெரிந்தால் போர்டு. எழுத்தில் வாங்குங்கள்." },
+          "seller": { "en": "Can you write the wood type for each part on the quote?", "ta": "ஒவ்வொரு பாகமும் என்ன மரம்னு எழுதித் தருவீங்களா?", "tl": "Ovvoru part-um enna maram-nu ezhudhi tharuveengala?" } },
+        { "key": "size", "label": "Dimensions", "impact": 4, "hint": "150 x 90 x 75 cm",
+          "ask": { "en": "What are the length, width and height?", "ta": "நீளம், அகலம், உயரம் என்ன?" },
+          "show": { "en": "Ask for a tape. Measure the longest side first, then the width, then the height.", "ta": "டேப் கேட்டு நீளம், அகலம், உயரம் அளங்கள்." },
+          "seller": { "en": "What is the exact size?", "ta": "சரியான அளவு என்ன?", "tl": "Correct size enna?" } }
+      ]
+    },
+    {
+      "id": "clothing", "name": "Clothing",
+      "words": ["shirt", "saree", "sari", "dhoti", "veshti", "churidar", "kurta", "kurti", "jeans", "trouser", "pant", "t-shirt", "blouse", "lungi", "சட்டை", "சேலை", "புடவை", "வேட்டி", "சுடிதார்", "sattai", "selai", "pudavai", "vetti"],
+      "fields": [
+        { "key": "garment", "label": "Garment", "impact": 4,
+          "options": [
+            { "value": "saree", "label": { "en": "Saree", "ta": "சேலை" }, "words": ["saree", "sari", "சேலை", "புடவை", "selai", "pudavai"], "search": "saree" },
+            { "value": "shirt", "label": { "en": "Shirt", "ta": "சட்டை" }, "words": ["shirt", "சட்டை", "sattai"], "search": "shirt" },
+            { "value": "dhoti", "label": { "en": "Dhoti", "ta": "வேட்டி" }, "words": ["dhoti", "veshti", "vetti", "வேட்டி"], "search": "dhoti" },
+            { "value": "kurta", "label": { "en": "Kurta or churidar", "ta": "சுடிதார் / குர்தா" }, "words": ["kurta", "kurti", "churidar", "சுடிதார்"], "search": "kurta" },
+            { "value": "trousers", "label": { "en": "Trousers or jeans", "ta": "பேண்ட்" }, "words": ["trouser", "trousers", "jeans", "pant"], "search": "trousers" },
+            { "value": "other", "label": { "en": "Other", "ta": "வேறு" } }
+          ],
+          "ask": { "en": "Which garment is it?", "ta": "எந்த உடை?" },
+          "show": { "en": "Pick the closest one.", "ta": "நெருக்கமானதைத் தேர்ந்தெடுங்கள்." },
+          "seller": { "en": "What is this called?", "ta": "இதுக்கு என்ன பேர்?", "tl": "Idhukku enna per?" } },
+        { "key": "composition", "label": "Fabric on the tag", "impact": 5, "spokenOk": false,
+          "options": [
+            { "value": "cotton", "label": { "en": "100% cotton", "ta": "100% பருத்தி" }, "words": ["100% cotton", "pure cotton"], "search": "pure cotton" },
+            { "value": "cotton_blend", "label": { "en": "Cotton blend", "ta": "பருத்தி கலவை" }, "words": ["cotton blend", "poly cotton", "polycotton"], "search": "cotton blend" },
+            { "value": "polyester", "label": { "en": "Polyester or synthetic", "ta": "பாலியஸ்டர்" }, "words": ["polyester", "synthetic", "art silk"], "search": "polyester" },
+            { "value": "silk", "label": { "en": "Silk with a Silk Mark tag", "ta": "பட்டு (Silk Mark)" }, "words": ["silk mark", "pure silk"], "search": "pure silk" },
+            { "value": "linen", "label": { "en": "Linen", "ta": "லினன்" }, "words": ["100% linen", "pure linen"], "search": "linen" }
+          ],
+          "ask": { "en": "What fabric does the sewn-in tag state?", "ta": "உள்ளே தைத்த டேக்கில் என்ன துணி என்று உள்ளது?" },
+          "show": { "en": "Photograph the small care tag inside the side seam or collar. For silk, look for the numbered Silk Mark tag.", "ta": "உள்பக்கத் தையலில் அல்லது காலரில் உள்ள சிறிய டேக்கைப் படம் எடுங்கள். பட்டுக்கு Silk Mark எண்ணைப் பாருங்கள்." },
+          "seller": { "en": "Where is the fabric written on this?", "ta": "இதுல துணி வகை எங்க எழுதியிருக்கு?", "tl": "Idhula fabric enga ezhudhi irukku?" } },
+        { "key": "pieces", "label": "Pieces in the price", "impact": 4,
+          "options": [
+            { "value": "single", "label": { "en": "One piece", "ta": "ஒன்று" }, "words": ["pack of 1", "single"] },
+            { "value": "set", "label": { "en": "Set or with blouse piece", "ta": "செட் / பிளவுஸுடன்" }, "words": ["set of 2", "set of 3", "pack of 2", "pack of 3", "with blouse"], "search": "set" }
+          ],
+          "ask": { "en": "Is the price for one piece or a set?", "ta": "விலை ஒன்றுக்கா, செட்டுக்கா?" },
+          "show": { "en": "Unfold it and count the pieces.", "ta": "விரித்து துண்டுகளை எண்ணுங்கள்." },
+          "seller": { "en": "Is this for one piece or the set?", "ta": "இது ஒண்ணுக்கா, செட்டுக்கா?", "tl": "Idhu onnukka, set-ukka?" } },
+        { "key": "lining", "label": "Lining and seams", "match": "IF_KNOWN", "impact": 1,
+          "options": [
+            { "value": "lined", "label": { "en": "Lined", "ta": "லைனிங் உண்டு" }, "words": ["lined"] },
+            { "value": "unlined", "label": { "en": "Not lined", "ta": "லைனிங் இல்லை" }, "words": ["unlined"] }
+          ],
+          "ask": { "en": "Turn it inside out. Is there a lining?", "ta": "உள்பக்கம் திருப்பிப் பாருங்கள். லைனிங் உள்ளதா?" },
+          "show": { "en": "Look inside for a second layer of cloth, and pull gently at a seam to see gaps.", "ta": "உள்ளே இரண்டாவது துணி அடுக்கு உள்ளதா பாருங்கள்." },
+          "seller": { "en": "Does this have a lining?", "ta": "இதுல லைனிங் இருக்கா?", "tl": "Idhula lining irukka?" } }
+      ]
+    },
+    {
+      "id": "household", "name": "Kitchen and household", "modelSettlesSpec": true,
+      "words": ["cooker", "pressure cooker", "tawa", "kadai", "pan", "vessel", "bucket", "bottle", "flask", "tiffin", "plate", "steel", "utensil", "container", "குக்கர்", "பாத்திரம்", "வாளி", "paathiram", "cooker"],
+      "fields": [
+        { "key": "capacity", "label": "Capacity", "impact": 5, "hint": "5 L",
+          "ask": { "en": "What capacity is printed on it?", "ta": "எவ்வளவு கொள்ளளவு என்று உள்ளது?" },
+          "show": { "en": "Look at the base or the box for a number followed by L or ml.", "ta": "அடிப்பக்கத்தில் அல்லது பெட்டியில் L / ml எண்ணைப் பாருங்கள்." },
+          "seller": { "en": "How many litres is this?", "ta": "இது எத்தனை லிட்டர்?", "tl": "Idhu eththana litre?" } },
+        { "key": "grade", "label": "Material and grade marking", "impact": 5, "spokenOk": false,
+          "options": [
+            { "value": "ss304", "label": { "en": "Steel marked 304 or 18/8", "ta": "304 முத்திரை ஸ்டீல்" }, "words": ["304", "18/8", "ss304", "ss 304"], "search": "304 stainless steel" },
+            { "value": "ss202", "label": { "en": "Steel marked 202", "ta": "202 முத்திரை ஸ்டீல்" }, "words": ["202", "ss202", "ss 202"], "search": "202 stainless steel" },
+            { "value": "aluminium", "label": { "en": "Aluminium", "ta": "அலுமினியம்" }, "words": ["aluminium", "aluminum", "hard anodised", "hard anodized"], "search": "aluminium" },
+            { "value": "plastic", "label": { "en": "Plastic", "ta": "பிளாஸ்டிக்" }, "words": ["plastic", "polypropylene"], "search": "plastic" }
+          ],
+          "ask": { "en": "Which grade is stamped on it?", "ta": "எந்த கிரேடு முத்திரை உள்ளது?" },
+          "show": { "en": "Photograph the stamp on the underside. If no grade is stamped, the grade is unknown, whatever its shine or weight.", "ta": "அடிப்பக்க முத்திரையைப் படம் எடுங்கள். முத்திரை இல்லையென்றால் கிரேடு தெரியாது." },
+          "seller": { "en": "Where is the grade stamped?", "ta": "கிரேடு முத்திரை எங்க இருக்கு?", "tl": "Grade stamp enga irukku?" } },
+        { "key": "net_weight", "label": "Net weight", "match": "IF_KNOWN", "impact": 3, "hint": "850 g",
+          "ask": { "en": "What is the net weight, without the box?", "ta": "பெட்டி இல்லாமல் எடை எவ்வளவு?" },
+          "show": { "en": "Ask the seller to weigh it without the box, or read Net Wt on the label. Gross weight includes packing.", "ta": "பெட்டி இல்லாமல் எடை போடச் சொல்லுங்கள். Net Wt பாருங்கள்." },
+          "seller": { "en": "Can you weigh it without the box?", "ta": "பெட்டி இல்லாம எடை போட்டுக் காட்டுறீங்களா?", "tl": "Box illama weight pottu kaatureengala?" } },
+        { "key": "accessories", "label": "Parts included", "match": "IF_KNOWN", "impact": 2,
+          "options": [
+            { "value": "complete", "label": { "en": "Lid and parts included", "ta": "மூடி, பாகங்கள் உண்டு" }, "words": ["with lid"] },
+            { "value": "missing", "label": { "en": "Something is missing", "ta": "சில பாகங்கள் இல்லை" }, "words": ["without lid"] }
+          ],
+          "ask": { "en": "Are the lid and all parts there?", "ta": "மூடியும் எல்லா பாகங்களும் உள்ளதா?" },
+          "show": { "en": "Open the box and compare with the picture on it.", "ta": "பெட்டியைத் திறந்து படத்துடன் ஒப்பிடுங்கள்." },
+          "seller": { "en": "Are the lid and all parts included?", "ta": "மூடி, எல்லா பார்ட்ஸும் சேர்த்தா?", "tl": "Moodi, ella parts-um serthaa?" } }
+      ]
+    },
+    {
+      "id": "electrical", "name": "Electrical goods", "modelSettlesSpec": true,
+      "words": ["mixer", "mixie", "grinder", "fan", "iron box", "heater", "geyser", "bulb", "led", "tube light", "wire", "cable", "switch", "motor", "pump", "charger", "inverter", "television", "tv", "fridge", "refrigerator", "washing machine", "induction", "மிக்சி", "கிரைண்டர்", "மின்விசிறி", "பல்பு", "மோட்டார்"],
+      "fields": [
+        { "key": "rating", "label": "Rating on the plate", "impact": 5, "spokenOk": false, "hint": "750 W",
+          "ask": { "en": "What rating is on the plate or box?", "ta": "ரேட்டிங் பிளேட்டில் எத்தனை வாட்?" },
+          "show": { "en": "Photograph the rating plate on the back or underside, without opening it. It shows the model number, volts and watts.", "ta": "பின்பக்கம் அல்லது அடியில் உள்ள ரேட்டிங் பிளேட்டைப் படம் எடுங்கள். கருவியைத் திறக்க வேண்டாம்." },
+          "seller": { "en": "Please show me the rating plate.", "ta": "ரேட்டிங் பிளேட் காட்டுங்க.", "tl": "Rating plate kaattunga." } },
+        { "key": "pack_count", "label": "Number in the pack", "impact": 4, "hint": "1",
+          "ask": { "en": "How many are in the pack?", "ta": "பேக்கில் எத்தனை உள்ளது?" },
+          "show": { "en": "Read the pack count near the MRP.", "ta": "MRP அருகே எண்ணிக்கையைப் பாருங்கள்." },
+          "seller": { "en": "How many pieces are in this pack?", "ta": "இந்த பேக்ல எத்தனை பீஸ்?", "tl": "Indha pack-la eththana piece?" } },
+        { "key": "warranty", "label": "Warranty type", "match": "IF_KNOWN", "impact": 3, "spokenOk": false,
+          "options": [
+            { "value": "brand", "label": { "en": "Brand warranty", "ta": "பிராண்ட் வாரண்டி" }, "words": ["brand warranty", "manufacturer warranty"] },
+            { "value": "shop", "label": { "en": "Shop warranty only", "ta": "கடை வாரண்டி மட்டும்" }, "words": ["seller warranty"] },
+            { "value": "none", "label": { "en": "None", "ta": "இல்லை" }, "words": ["no warranty"] }
+          ],
+          "ask": { "en": "Who gives the written warranty?", "ta": "எழுத்துப்பூர்வ வாரண்டி யார் தருகிறார்?" },
+          "show": { "en": "Find the warranty card and check that the model number matches the plate.", "ta": "வாரண்டி கார்டில் மாடல் எண் பொருந்துகிறதா பாருங்கள்." },
+          "seller": { "en": "Is this the company warranty? Will you stamp the card?", "ta": "கம்பெனி வாரண்டியா? கார்டுல சீல் போட்டுத் தருவீங்களா?", "tl": "Company warranty-aa? Card-la seal pottu tharuveengala?" } }
+      ]
+    },
+    {
+      "id": "repairs", "name": "Repairs", "fittingBundle": true, "mandatoryFees": ["tax", "visit"], "askTerms": ["fitting", "visit", "tax"], "defaultUnit": "job",
+      "words": ["repair", "service", "servicing", "replacement", "display change", "screen replacement", "ரிப்பேர்", "சர்வீஸ்", "ரிப்பேரு", "ripper"],
+      "fields": [
+        { "key": "job", "label": "Exact job", "impact": 5, "hint": "Phone display change",
+          "ask": { "en": "What exactly will be repaired or replaced?", "ta": "எதை சரி செய்கிறார்கள் அல்லது மாற்றுகிறார்கள்?" },
+          "show": { "en": "Ask for the bill to list each part and each piece of work on its own line.", "ta": "ஒவ்வொரு பாகத்தையும் வேலையையும் தனி வரியில் எழுதச் சொல்லுங்கள்." },
+          "seller": { "en": "Which parts are you changing? Please list them.", "ta": "எந்தெந்த பார்ட்ஸ் மாத்துறீங்க? எழுதித் தாங்க.", "tl": "Endha parts maathureenga? Ezhudhi thaanga." } },
+        { "key": "part_condition", "label": "New or refurbished part", "impact": 5, "spokenOk": false,
+          "options": [
+            { "value": "original_new", "label": { "en": "New, original brand", "ta": "புதிய அசல்" }, "words": ["original", "oem", "genuine part"], "search": "original" },
+            { "value": "compatible_new", "label": { "en": "New, compatible", "ta": "புதிய, பொருந்தும் வகை" }, "words": ["compatible", "aftermarket"], "search": "compatible" },
+            { "value": "refurbished", "label": { "en": "Refurbished or used", "ta": "பழுது நீக்கியது / பழையது" }, "words": ["refurbished", "used", "pulled"], "search": "refurbished" },
+            { "value": "no_part", "label": { "en": "No part, labour only", "ta": "வேலை மட்டும்" } }
+          ],
+          "ask": { "en": "Is the part new or refurbished, in writing?", "ta": "பாகம் புதியதா, பழுது நீக்கியதா? எழுத்தில் உள்ளதா?" },
+          "show": { "en": "Photograph the part's own box and its part number before it is fitted.", "ta": "பொருத்தும் முன் பாகத்தின் பெட்டியையும் எண்ணையும் படம் எடுங்கள்." },
+          "seller": { "en": "Is the part new? Please write it on the bill.", "ta": "பார்ட் புதுசா? பில்லில் எழுதுங்க.", "tl": "Part pudhusaa? Bill-la ezhudhunga." } },
+        { "key": "part_number", "label": "Part number", "match": "IF_KNOWN", "impact": 3, "spokenOk": false,
+          "ask": { "en": "What part number is on the part or its box?", "ta": "பாகத்தின் எண் என்ன?" },
+          "show": { "en": "It is usually a mix of letters and digits beside a barcode.", "ta": "பார்கோடு அருகே எழுத்தும் எண்ணும் கலந்து இருக்கும்." },
+          "seller": { "en": "What is the part number?", "ta": "பார்ட் நம்பர் என்ன?", "tl": "Part number enna?" } }
+      ]
+    },
+    {
+      "id": "generic", "name": "Other goods", "modelSettlesSpec": true, "words": [],
+      "fields": [
+        { "key": "spec", "label": "Size or specification", "impact": 4, "hint": "Size, capacity or grade",
+          "ask": { "en": "What size or specification is printed on it?", "ta": "அளவு அல்லது விவரம் என்ன எழுதியுள்ளது?" },
+          "show": { "en": "Photograph the sticker on the back of the box where the model number appears.", "ta": "பெட்டியின் பின்பக்கம் மாடல் எண் உள்ள ஸ்டிக்கரைப் படம் எடுங்கள்." },
+          "seller": { "en": "What is the exact model and size?", "ta": "சரியான மாடல், சைஸ் என்ன?", "tl": "Correct model, size enna?" } }
+      ]
+    }
+  ],
+  "terms": {
+    "fitting": { "key": "fitting", "label": "Fitting or labour", "impact": 5,
+      "ask": { "en": "Is fitting or labour inside the price?", "ta": "ஃபிட்டிங் அல்லது வேலைக் கூலி விலையில் சேர்ந்ததா?" },
+      "show": { "en": "Ask for one total that includes the work, written on the bill.", "ta": "வேலையும் சேர்த்து ஒரே தொகையாக பில்லில் கேளுங்கள்." },
+      "seller": { "en": "Is fitting included, or is it extra?", "ta": "ஃபிட்டிங் சேர்த்தா, தனி கட்டணமா?", "tl": "Fitting serthaa, illa thaniyaa?" } },
+    "delivery": { "key": "delivery", "label": "Delivery", "impact": 4,
+      "ask": { "en": "Is delivery inside the price?", "ta": "டெலிவரி விலையில் சேர்ந்ததா?" },
+      "show": { "en": "Ask for the charge to your door, including carrying it upstairs.", "ta": "வீடு வரை கொண்டு வரும் செலவைக் கேளுங்கள்." },
+      "seller": { "en": "Is delivery to my house included?", "ta": "வீட்டுக்கு டெலிவரி சேர்த்தா?", "tl": "Veettukku delivery serthaa?" } },
+    "tax": { "key": "tax", "label": "GST", "impact": 4,
+      "ask": { "en": "Is GST inside the price?", "ta": "GST விலையில் சேர்ந்ததா?" },
+      "show": { "en": "Ask for the final bill amount, not the price before tax.", "ta": "வரிக்கு முந்தைய விலை அல்ல, கடைசி பில் தொகையைக் கேளுங்கள்." },
+      "seller": { "en": "Is this the final amount with GST?", "ta": "GST சேர்த்து இதுதான் கடைசி தொகையா?", "tl": "GST serthu idhu dhaan final-aa?" } },
+    "visit": { "key": "visit", "label": "Visit or inspection fee", "impact": 3,
+      "ask": { "en": "Is there a separate visit or checking fee?", "ta": "வந்து பார்க்க தனி கட்டணம் உள்ளதா?" },
+      "show": { "en": "Ask whether the fee is cancelled if you go ahead with the repair.", "ta": "ரிப்பேர் செய்தால் அந்த கட்டணம் கழிக்கப்படுமா என்று கேளுங்கள்." },
+      "seller": { "en": "Is there a visit charge as well?", "ta": "விசிட் சார்ஜ் தனியா உண்டா?", "tl": "Visit charge thaniyaa undaa?" } }
+  }
+}
