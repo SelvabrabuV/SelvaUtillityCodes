@@ -1,0 +1,20 @@
+id: peram-ai
+name: Peram AI
+platform: mobile
+technologies:
+  - Kotlin
+  - Jetpack Compose
+  - CameraX
+  - ML Kit
+  - Room
+  - Python
+  - FastAPI
+  - SQLite
+status: building
+summary: Android app that helps a shopper in India decide what to offer, when to walk away and what to say in Tamil, using checked prices only. An optional gateway on your own computer adds online price search and photo identification.
+entry: android/app/src/main/java/com/selva/peram/MainActivity.kt
+run: powershell -File scripts/start.ps1 -Lan
+requires:
+  - Android 8.0 or later on the phone
+  - JDK 17 or later and Android SDK 36 to build the app
+  - Python 3.13 for the optional gateway

@@ -1,0 +1,16 @@
+# secrets and local data
+.env
+*.pem
+*.keystore
+backend/data/
+backend/.venv/
+# build output
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
+dist/
+.local/
+__pycache__/
+.pytest_cache/
+.build*.log
